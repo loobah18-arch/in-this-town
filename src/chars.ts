@@ -23,3 +23,20 @@ export const KID: CharSpec = {
   ...BASE, coat: '#D94F30', trousers: '#33415E', accent: '#F5EFE2', outfit: 'sport', hat: 'cap', hatCol: '#C23B24',
   headShape: 'squircle', headTilt: 0.08, bodyShape: 'bean',
 };
+
+// --- police-story cast (branch feature/midwest-style-cartoon) ---
+// the off-duty officer in plain clothes: dark sport coat, no hat
+export const OFFICER: CharSpec = {
+  ...BASE, coat: '#3A4152', trousers: '#2A2D36', accent: '#8C2F39', outfit: 'sport',
+  headShape: 'egg', headTilt: -0.03, bodyShape: 'bean',
+};
+// the man in the white shirt (waiter white jacket reads as a white shirt at night)
+export const SUSPECT: CharSpec = {
+  ...BASE, coat: '#EDE8DC', trousers: '#B8B2A4', accent: '#33302A', outfit: 'waiter',
+  headShape: 'egg', headTilt: 0.06, bodyShape: 'bean',
+};
+// a uniformed responding officer: navy uniform, peaked cap
+export const COP: CharSpec = {
+  ...BASE, coat: '#22304E', trousers: '#22304E', accent: '#C9A23A', outfit: 'uniform', hat: 'peaked', hatCol: '#141E33',
+  boots: true, headShape: 'egg', headTilt: -0.04, bodyShape: 'bean',
+};

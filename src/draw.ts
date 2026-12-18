@@ -19,7 +19,7 @@ export const CHALK_FONT = 'Open Sans';
 export type Eyes = 'dot' | 'ring' | 'half' | 'arc' | 'line' | 'shut' | 'sparkle' | 'wedge';
 export type Mouth = 'line' | 'smirk' | 'o' | 'squiggle' | 'teeth' | 'grin' | 'smile' | 'open' | 'laughHold' | 'chew' | 'yawn';
 export type Hat = 'kerchief' | 'bicorne' | 'crown' | 'bearskin' | 'shako' | 'mitre' | 'top' | 'bowler' | 'cap' | 'deer' | 'bonnet' | 'beanie' | 'peaked' | 'dixie' | 'nightcap' | 'chef' | 'hood' | 'coif' | 'visor' | 'adrian' | 'stahlhelm' | 'khan' | 'mongol' | 'helmM' | 'scarfM' | 'turban' | 'kimtop' | 'workcap' | 'kpacap' | 'porkpie' | 'pillbox' | 'fedora' | 'brodie' | 'forage' | 'slouch' | 'souwester' | 'none';
-export type Prop = 'plate' | 'globe' | 'net' | 'book' | 'cue' | 'cheques' | 'letter' | 'umbrella' | 'stick' | 'placard' | 'paper' | 'mug' | 'rope' | 'bucket' | 'pencil' | 'telescope' | 'cup' | 'cards' | 'ukulele' | 'gavel' | 'newspaper' | 'fork' | 'pointer' | 'pipe' | 'chalk' | 'finger' | 'tray' | 'trayEmpty' | 'paddle' | 'cash' | 'bill' | 'flask' | 'egg' | 'posy' | 'juniper' | 'towel' | 'candle' | 'loaf' | 'cabbage' | 'bottle' | 'coin' | 'coinCup' | 'coke' | 'phone' | 'sign' | 'planner' | 'scroll' | 'hoe' | 'wheat' | 'charcoal' | 'books' | 'toise' | 'quill' | 'snowball' | 'straw' | 'cushion' | 'cushionCrown' | 'crownHeld' | 'flag' | 'hanky' | 'bow' | 'flask' | 'spear' | 'torch' | 'scrollM' | 'aaruul' | 'silk' | 'ingot' | 'whip' | 'figure' | 'lamp' | 'watch' | 'three' | 'snap' | 'ladle' | 'bundles' | 'rifle' | 'spade' | 'sack' | 'grenade' | 'letterpad' | 'musket' | 'musketAim' | 'log' | 'shovel' | 'axe' | 'sword' | 'usflag' | 'csflag' | 'stone' | 'none';
+export type Prop = 'plate' | 'globe' | 'net' | 'book' | 'cue' | 'cheques' | 'letter' | 'umbrella' | 'stick' | 'placard' | 'paper' | 'mug' | 'rope' | 'bucket' | 'pencil' | 'telescope' | 'cup' | 'cards' | 'ukulele' | 'gavel' | 'newspaper' | 'fork' | 'pointer' | 'pipe' | 'chalk' | 'finger' | 'tray' | 'trayEmpty' | 'paddle' | 'cash' | 'bill' | 'flask' | 'egg' | 'posy' | 'juniper' | 'towel' | 'candle' | 'loaf' | 'cabbage' | 'bottle' | 'coin' | 'coinCup' | 'coke' | 'phone' | 'sign' | 'planner' | 'scroll' | 'hoe' | 'wheat' | 'charcoal' | 'books' | 'toise' | 'quill' | 'snowball' | 'straw' | 'cushion' | 'cushionCrown' | 'crownHeld' | 'flag' | 'hanky' | 'bow' | 'flask' | 'spear' | 'torch' | 'scrollM' | 'aaruul' | 'silk' | 'ingot' | 'whip' | 'figure' | 'lamp' | 'watch' | 'three' | 'snap' | 'ladle' | 'bundles' | 'rifle' | 'spade' | 'sack' | 'grenade' | 'pistol' | 'letterpad' | 'musket' | 'musketAim' | 'log' | 'shovel' | 'axe' | 'sword' | 'usflag' | 'csflag' | 'stone' | 'none';
 export type CharSpec = {
   coat: string; trousers: string; accent: string; hat?: Hat; hatCol?: string;
   beard?: string; specs?: boolean; chops?: boolean; mustache?: boolean;
@@ -111,6 +111,14 @@ function drawProp(g: CanvasRenderingContext2D, p: Prop, x: number, y: number, si
   if (kitProp(g, p, x, y, side, LINE, CUR)) { g.restore(); return; }
   if (acwProp(g, p, x, y, side, LINE, CUR)) { g.restore(); return; }
   switch (p) {
+    case 'pistol': { // a simple cartoon handgun held out from the mitten
+      g.fillStyle = '#2E3138'; g.lineWidth = 5;
+      g.beginPath(); g.roundRect(x + side * -6, y - 34, side * 58, 17, 4); g.fill(); g.stroke();
+      g.fillStyle = '#4A3520';
+      g.beginPath(); g.roundRect(x + side * -2, y - 20, side * 15, 26, 4); g.fill(); g.stroke();
+      g.fillStyle = '#15171C'; g.fillRect(x + side * 40, y - 40, side * 12, 7);
+      break;
+    }
     case 'plate': // a flat dinner plate held up edge-on-ish
       g.fillStyle = '#FBF7EE'; g.lineWidth = 6; g.beginPath(); g.ellipse(x + side * 6, y - 26, 44, 14, side * -0.15, 0, Math.PI * 2); g.fill(); g.stroke();
       g.strokeStyle = '#6E8FB8'; g.lineWidth = 3; g.beginPath(); g.ellipse(x + side * 6, y - 26, 30, 8, side * -0.15, 0, Math.PI * 2); g.stroke();

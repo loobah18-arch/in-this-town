@@ -1,4 +1,20 @@
-# In This Town
+# Branch: feature/midwest-style-cartoon
+
+This branch retells, in its own words, the public headline story behind
+Midwest Safety's "Off-Duty Cop Opens Fire After Getting Punched" (Chicago,
+Little Village, just before 1 a.m.: an off-duty officer stopped by a group,
+was punched, fired, a second man was also hurt, the officer drove a short
+distance and fired again, responding officers took over, civilian
+investigators are reviewing it, and the officer is on administrative duties
+for 30 days). It is a cartoon reconstruction based on public news facts —
+not their footage, not their narration, and names/details are kept generic.
+
+GitHub generates a computer narrator voice (edge-tts) from `script.txt`,
+times every word to that voice (`tools/prepare_words.py`), draws the cartoon
+in 16 parallel shards, then joins the pictures and adds the voice on top.
+
+---
+# In This Town (main branch version)
 
 A silent animated short about one day in a small town — dawn at the bakery,
 the baker waving, neighbours hurrying at noon, the empty lamp-less street at

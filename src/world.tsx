@@ -5,7 +5,7 @@
 // engine/light as video #3.
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { V3, palette, sunDir, shotNo, todOf, prog, cutOf, lerp, rnd, LAMP_XS } from './cues';
+import { V3, T, palette, sunDir, shotNo, todOf, prog, cutOf, lerp, rnd, LAMP_XS } from './cues';
 import { Actor } from './cast';
 import { skyMaterial } from './nature';
 import { House } from './lighthouse';
@@ -106,19 +106,35 @@ const ClockTower: React.FC = () => {
   );
 };
 
-const Car: React.FC<{ t: number }> = ({ t }) => {
-  if (shotNo(t) !== 3) return null;
-  const u = prog(t, cutOf(3), cutOf(4));
-  const x = lerp(-30, 30, u);
-  const body = useMemo(() => new THREE.MeshStandardMaterial({ color: '#C23B2E', roughness: 0.35, metalness: 0.25 }), []);
-  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#22303E', roughness: 0.15, metalness: 0.4 }), []);
-  const tyre = useMemo(() => new THREE.MeshStandardMaterial({ color: '#26262A', roughness: 0.9 }), []);
+const flashAt = (t: number): V3 | null => {
+  const n = shotNo(t);
+  const on = (a: number, b: number) => t >= a && t <= b && (t * 2.2) % 1 < 0.35;
+  if (n === 5 && on(T.fires - 0.2, T.fires + 1.8)) return [-1.05, 1.42, -4.45];
+  if (n === 7 && on(T.again - 0.3, T.again + 1.4)) return [-3.35, 1.42, -1.15];
+  return null;
+};
+const Flash: React.FC<{ t: number }> = ({ t }) => {
+  const f = flashAt(t);
+  if (!f) return null;
+  const m = new THREE.MeshBasicMaterial({ color: '#FFD27A', toneMapped: false });
   return (
-    <group position={[x, 0, 4.6]}>
-      <mesh material={body} position={[0, 0.75, 0]} castShadow><boxGeometry args={[4.2, 0.85, 1.8]} /></mesh>
-      <mesh material={glass} position={[-0.2, 1.45, 0]} castShadow><boxGeometry args={[2.2, 0.7, 1.65]} /></mesh>
-      {[[-1.45, 0.85], [1.45, 0.85], [-1.45, -0.85], [1.45, -0.85]].map(([wx, wz], i) => (
-        <mesh key={i} material={tyre} position={[wx, 0.38, wz]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.38, 0.38, 0.25, 14]} /></mesh>
+    <group position={f}>
+      <mesh material={m}><sphereGeometry args={[0.16, 10, 8]} /></mesh>
+      <mesh material={m} rotation={[0, 0, 0.6]}><boxGeometry args={[0.85, 0.13, 0.02]} /></mesh>
+      <mesh material={m} rotation={[0, 0, -0.5]}><boxGeometry args={[0.13, 0.7, 0.02]} /></mesh>
+    </group>
+  );
+};
+const Car: React.FC<{ t: number }> = () => {
+  const body = useMemo(() => new THREE.MeshStandardMaterial({ color: '#232830', roughness: 0.3, metalness: 0.35 }), []);
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#101820', roughness: 0.15, metalness: 0.4 }), []);
+  const tyre = useMemo(() => new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.9 }), []);
+  return (
+    <group position={[-6.9, 0, 0.6]} rotation={[0, 0.1, 0]}>
+      <mesh material={body} position={[0, 0.85, 0]} castShadow><boxGeometry args={[4.6, 1.0, 1.9]} /></mesh>
+      <mesh material={glass} position={[-0.35, 1.62, 0]} castShadow><boxGeometry args={[2.7, 0.75, 1.75]} /></mesh>
+      {[[-1.55, 0.88], [1.55, 0.88], [-1.55, -0.88], [1.55, -0.88]].map(([wx, wz], i) => (
+        <mesh key={i} material={tyre} position={[wx, 0.4, wz]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.4, 0.4, 0.26, 14]} /></mesh>
       ))}
     </group>
   );
@@ -126,7 +142,7 @@ const Car: React.FC<{ t: number }> = ({ t }) => {
 
 // lit windows glow in the evening shots (plain emissive panes in front of the house fronts)
 const LitWindows: React.FC<{ t: number }> = ({ t }) => {
-  if (todOf(shotNo(t)) !== 'dusk') return null;
+  if (todOf(shotNo(t)) !== 'night') return null;
   const m = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFD98A', emissive: '#FFB84D', emissiveIntensity: 1.6, roughness: 0.5 }), []);
   const panes: [number, number][] = [];
   for (const hx of [-22, -13, -4, 5, 14, 23]) for (const dx of [-1.9, 0, 1.9]) for (const y of [1.9, 4.1]) panes.push([hx + dx, y]);
@@ -149,13 +165,14 @@ const HOUSES: { p: V3; w: number; d: number; h: number }[] = [
 ];
 
 export const fxLights = (t: number): { pos: V3; col: string; i: number }[] => {
-  if (todOf(shotNo(t)) !== 'dusk') return [];
-  return LAMP_XS.map((x) => ({ pos: [x, 4.15, -2.6] as V3, col: '#FFCF8A', i: 7 }));
+  const lamps = LAMP_XS.map((x) => ({ pos: [x, 4.15, -2.6] as V3, col: '#FFCF8A', i: 7 }));
+  const f = flashAt(t);
+  return f ? [{ pos: f, col: '#FFB84D', i: 60 }, ...lamps] : lamps;
 };
 
 export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, cam }) => {
   const sign = useMemo(() => new THREE.MeshStandardMaterial({ map: signTex(), roughness: 0.8 }), []);
-  const dusk = todOf(shotNo(t)) === 'dusk';
+  const dusk = todOf(shotNo(t)) === 'night';
   const dawn = todOf(shotNo(t)) === 'dawn';
   return (
     <group>
@@ -171,6 +188,7 @@ export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, ca
       {LAMP_XS.map((x) => <Lamp key={x} x={x} lit={dusk || dawn} />)}
       <LitWindows t={t} />
       <Car t={t} />
+      <Flash t={t} />
     </group>
   );
 };
