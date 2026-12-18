@@ -1,0 +1,32 @@
+name: Render In This Town
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools (GitHub computer only)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q Pillow
+
+      - name: Draw every picture of the video
+        run: python3 render.py
+
+      - name: Join pictures into one video
+        run: |
+          mkdir -p out
+          ffmpeg -hide_banner -loglevel error -y -framerate 24 -i out/frames/frame_%04d.png \
+            -c:v libx264 -pix_fmt yuv420p -crf 20 out/in-this-town.mp4
+          ls -lh out/in-this-town.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: in-this-town-video
+          path: out/in-this-town.mp4
+          retention-days: 14
