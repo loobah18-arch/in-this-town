@@ -1,20 +1,27 @@
 # In This Town
 
-A brand-new, from-scratch repo. No other project, video, or asset was reused.
+A silent animated short about one day in a small town — dawn at the bakery,
+the baker waving, neighbours hurrying at noon, the empty lamp-less street at
+dusk, every window lit, and a wave goodbye.
 
-**"In This Town"** is a silent 15-second drawn animation: sunrise in a small
-town, the bakery opens, neighbours walk by, a car passes, and at dusk the
-windows and street lamps light up.
+## Made entirely in GitHub, in video #3's cartoon style
 
-## Made entirely in GitHub
+This repo uses the same cartoon engine as "The Lighthouse in Pyjamas"
+(master-animated-shorts video #3): hand-drawn characters with faces and
+costumes, a 3D set with sunlight, shadows and a moving camera, word-by-word
+captions, and 16 GitHub helpers drawing the frames in parallel.
 
-Nothing is rendered on a personal computer. Press **Actions →
-Render In This Town → Run workflow** and GitHub's computer:
+What is new here is the town itself: `src/cues.ts` (street, camera, times of
+day), `src/world.tsx` (houses, bakery sign, clock tower, lamps, noon car),
+`src/cast.ts` / `src/chars.ts` (baker, neighbours, kid) and the script in
+`tools/make_words.mjs`.
 
-1. draws every picture (`render.py`, Pillow),
-2. joins the pictures into one video (ffmpeg),
-3. saves the video as a downloadable artifact (`in-this-town-video`).
+## Render
 
-- Vertical 720x1280, 24 fps, 15 seconds, no voice (pictures only).
-- To change the story, edit `CAPTIONS` and the scene timing in `render.py`,
-  push, and run the workflow again.
+Press **Actions → Render In This Town → Run workflow**. GitHub's computers
+draw all 503 frames, join them into `short.mp4`, and save it as the
+`in-this-town-video` artifact. No voice (pictures + captions only), 1080x1920.
+
+To change the story: edit the script in `tools/make_words.mjs`, run
+`node tools/make_words.mjs`, update `TOTAL` in the workflow to the new frame
+count, and update the shot/word anchors in `src/cues.ts`.

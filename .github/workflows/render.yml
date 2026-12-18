@@ -6,27 +6,73 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install tools (GitHub computer only)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install
+      - name: Render frame range shard (${{ matrix.shard }}/16)
+        env:
+          REMOTION_GL: swangle
+          SHARD: ${{ matrix.shard }}
+          SHARDS: 16
+          TOTAL: 503
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          pip install -q Pillow
+          mkdir -p out shards
+          CHUNK=$(( (TOTAL + SHARDS - 1) / SHARDS ))
+          START=$(( SHARD * CHUNK ))
+          END=$(( START + CHUNK - 1 ))
+          if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
+          if [ "$START" -ge "$TOTAL" ]; then exit 0; fi
+          echo "Rendering frames ${START}-${END} (shard ${SHARD})"
+          FLAGS='{"enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
+          PROPS='{"noAudio":true}'
+          npx remotion render src/index.ts Film "shards/part_$(printf '%02d' "$SHARD").mp4" \
+            --frames="${START}-${END}" \
+            --concurrency=1 --timeout=240000 \
+            --gl=swangle --chromium-flags="$FLAGS" --props="$PROPS" --crf=20
+          ls -lh shards/
+      - name: Upload video shard
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-shard-${{ matrix.shard }}
+          path: shards/part_*.mp4
+          retention-days: 1
+          if-no-files-found: error
 
-      - name: Draw every picture of the video
-        run: python3 render.py
-
-      - name: Join pictures into one video
+  stitch:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all video shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: film-shard-*
+          merge-multiple: true
+          path: shards/
+      - name: Concatenate shards into final MP4
         run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
           mkdir -p out
-          ffmpeg -hide_banner -loglevel error -y -framerate 24 -i out/frames/frame_%04d.png \
-            -c:v libx264 -pix_fmt yuv420p -crf 20 out/in-this-town.mp4
-          ls -lh out/in-this-town.mp4
-
-      - uses: actions/upload-artifact@v4
+          ls -1 shards/part_*.mp4 | sort | awk '{print "file \x27"$0"\x27"}' > concat.txt
+          cat concat.txt
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy out/short.mp4
+          ls -lh out/short.mp4
+      - name: Upload final rendered short
+        uses: actions/upload-artifact@v4
         with:
           name: in-this-town-video
-          path: out/in-this-town.mp4
+          path: out/short.mp4
           retention-days: 14
+          if-no-files-found: error
