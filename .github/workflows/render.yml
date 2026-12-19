@@ -1,18 +1,62 @@
-name: Render In This Town
+name: Render Police Story Cartoon
 
 on:
   workflow_dispatch:
 
 jobs:
-  render:
+  voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
+    outputs:
+      total_frames: ${{ steps.words.outputs.total_frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install voice tools (human-sounding Kokoro, CPU)
+        run: |
+          pip install -q 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu  # 2.6 satisfies new kokoro/transformers and still has torch.jit.script for spacy
+          pip install -q kokoro soundfile numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Generate the narrator voice (in GitHub)
+        run: python3 tools/make_narration.py --script script.txt --out mix.wav --segments segments.json
+      - name: Generate the eerie piano loop music (in GitHub)
+        run: |
+          SECONDS_TOTAL=$(python3 -c "import json; print(json.load(open('segments.json'))[-1]['end'] + 0.6)")
+          python3 tools/make_music.py --seconds "$SECONDS_TOTAL" --out music.wav
+          ls -lh mix.wav music.wav segments.json
+      - name: Time every word to the real voice
+        id: words
+        run: |
+          python3 tools/prepare_words.py --script script.txt --segments segments.json --out words.json | tee words.log
+          FRAMES=$(grep -o 'total_frames=[0-9]*' words.log | cut -d= -f2)
+          echo "total_frames=$FRAMES" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-and-words
+          path: |
+            mix.wav
+            music.wav
+            words.json
+          retention-days: 1
+
+  render:
+    needs: voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     strategy:
       fail-fast: true
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice-and-words
+          path: vw/
+      - name: Use the voice-timed words
+        run: cp vw/words.json src/words.json
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -23,7 +67,7 @@ jobs:
           REMOTION_GL: swangle
           SHARD: ${{ matrix.shard }}
           SHARDS: 16
-          TOTAL: 503
+          TOTAL: ${{ needs.voice.outputs.total_frames }}
         run: |
           mkdir -p out shards
           CHUNK=$(( (TOTAL + SHARDS - 1) / SHARDS ))
@@ -31,7 +75,7 @@ jobs:
           END=$(( START + CHUNK - 1 ))
           if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
           if [ "$START" -ge "$TOTAL" ]; then exit 0; fi
-          echo "Rendering frames ${START}-${END} (shard ${SHARD})"
+          echo "Rendering frames ${START}-${END} of $TOTAL"
           FLAGS='{"enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
           PROPS='{"noAudio":true}'
           npx remotion render src/index.ts Film "shards/part_$(printf '%02d' "$SHARD").mp4" \
@@ -48,9 +92,9 @@ jobs:
           if-no-files-found: error
 
   stitch:
-    needs: render
+    needs: [render, voice]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Download all video shards
@@ -59,20 +103,28 @@ jobs:
           pattern: film-shard-*
           merge-multiple: true
           path: shards/
-      - name: Concatenate shards into final MP4
+      - name: Download the narrator voice
+        uses: actions/download-artifact@v4
+        with:
+          name: voice-and-words
+          path: vw/
+      - name: Join pictures and add the voice
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
           mkdir -p out
           ls -1 shards/part_*.mp4 | sort | awk '{print "file \x27"$0"\x27"}' > concat.txt
-          cat concat.txt
-          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy out/short.mp4
-          ls -lh out/short.mp4
-      - name: Upload final rendered short
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy out/silent.mp4
+          ffmpeg -hide_banner -loglevel error -y -i out/silent.mp4 -i vw/mix.wav -i vw/music.wav \
+            -filter_complex "[2:a]volume=0.13[music];[1:a][music]amix=inputs=2:duration=first:normalize=0[aout]" \
+            -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 160k -shortest out/final.mp4
+          ls -lh out/final.mp4
+          ffprobe -v error -show_entries format=duration -of compact out/final.mp4
+      - name: Upload final video
         uses: actions/upload-artifact@v4
         with:
-          name: in-this-town-video
-          path: out/short.mp4
+          name: police-story-cartoon
+          path: out/final.mp4
           retention-days: 14
           if-no-files-found: error

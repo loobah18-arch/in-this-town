@@ -2,12 +2,12 @@
 // Placeholder word timings at about 215 wpm, so the picture can be timed before a voice exists. When the real take is in,
 // replace src/words.json with its transcribed timings (tools/transcribe.py) and every cue, cut and caption follows.
 import fs from 'node:fs';
-const SCRIPT = `In this town, dawn wakes the bakery first.
-The baker waves as the first neighbours hurry past.
-At noon, the whole street bustles with school and shopping.
-Without lamps, the evening street would look identical.
-So every window wears its warmest light.
-One wave, and everybody knows exactly where home is.`;
+const SCRIPT = `You are steering home through a narrow channel, just before dark, with the harbour light winking somewhere ahead.
+On one side a red buoy blinks. On the other, green. Why the colours?
+Because out here, colour is a road sign. Red marks one edge of the safe water, green marks the other.
+Without them, every buoy would look the same in the gloom, and the rocks would be waiting.
+So each mark flashes in its own rhythm, again and again, like a name you learn by heart.
+One flashing look is enough, and you know exactly where the safe water runs.`;
 const out = []; let t = 0.08;
 const lines = SCRIPT.split('\n');
 lines.forEach((ln, li) => {

@@ -1,27 +1,29 @@
-# In This Town
+# Drive-Kit-Only Branch: Channel Buoys
 
-A silent animated short about one day in a small town — dawn at the bakery,
-the baker waving, neighbours hurrying at noon, the empty lamp-less street at
-dusk, every window lit, and a wave goodbye.
+This branch is built **only from the Google Drive master-animated-shorts kit**
+(the `references/source` example film code, `SKILL.md`, `brand` files,
+`LICENSE.md`, and the full `references/` library) — not from the town or
+police-story rewrites on the other branches. The only additions are the
+GitHub rendering glue (workflow + Kokoro voice/music tools from the
+GitHub-edition branch), because the kit itself ships no voice or CI.
 
-## Made entirely in GitHub, in video #3's cartoon style
+## The case: why channel buoys blink red and green
 
-This repo uses the same cartoon engine as "The Lighthouse in Pyjamas"
-(master-animated-shorts video #3): hand-drawn characters with faces and
-costumes, a 3D set with sunlight, shadows and a moving camera, word-by-word
-captions, and 16 GitHub helpers drawing the frames in parallel.
+A “you” explainer (SKILL Type B): steering home through a narrow channel at
+dusk. Red and green buoys mark the edges of the safe water, each flashing in
+its own rhythm so a skipper can follow the channel between the rocks by
+colour and timing alone.
 
-What is new here is the town itself: `src/cues.ts` (street, camera, times of
-day), `src/world.tsx` (houses, bakery sign, clock tower, lamps, noon car),
-`src/cast.ts` / `src/chars.ts` (baker, neighbours, kid) and the script in
-`tools/make_words.mjs`.
+Story files adapted from the Drive example (lighthouse film):
+`script.txt` (new narration), `src/cues.ts` (word anchors + dawn/dusk
+palettes), `src/world.tsx` (flashing red/green channel-buoy pairs + pulsing
+harbour-light lamp), `tools/make_words.mjs` (new script). Everything else —
+characters, boat, sea, towers, locked light, camera, captions — is the
+Drive example film as shipped.
 
-## Render
+## Render (entirely in GitHub)
 
-Press **Actions → Render In This Town → Run workflow**. GitHub's computers
-draw all 503 frames, join them into `short.mp4`, and save it as the
-`in-this-town-video` artifact. No voice (pictures + captions only), 1080x1920.
-
-To change the story: edit the script in `tools/make_words.mjs`, run
-`node tools/make_words.mjs`, update `TOTAL` in the workflow to the new frame
-count, and update the shot/word anchors in `src/cues.ts`.
+Actions → **Render Police Story Cartoon** → Run workflow (on this branch).
+GitHub generates the Kokoro narration and piano loop, times every word to
+the voice, draws the film in 16 parallel shards, then joins pictures +
+voice + music into the `police-story-cartoon` artifact.

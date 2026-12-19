@@ -1,0 +1,43 @@
+{
+  "_readme": "This repo's filled brand identity (see brand.example.json for the template). Everything not in this file is the locked look from SKILL.md.",
+  "channel": {
+    "name": "In This Town",
+    "handle": ""
+  },
+  "host": {
+    "use_host": false,
+    "name": "",
+    "role": "",
+    "head_shape": "wide bean | rounded square | egg",
+    "head_tilt_deg": 3,
+    "hero_marker": "",
+    "costume": "",
+    "colors": {
+      "head": "#FCF9F4",
+      "body": "",
+      "accent": "",
+      "line": "#160C0E"
+    },
+    "default_expression": "smug (half eyes, smirk)",
+    "signature_expression": ""
+  },
+  "voice": {
+    "provider": "Kokoro (generated in GitHub Actions, tools/make_narration.py)",
+    "voice_name": "am_adam",
+    "voice_id": "",
+    "model": "Kokoro-82M",
+    "accent": "American",
+    "persona": "adult male documentary narrator, warm and conversational, like telling a friend something wild",
+    "language": "English",
+    "commercial_use_confirmed": true
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "workspace": {
+    "projects_folder": "GitHub repo in-this-town (one branch per film)",
+    "renders_folder": "GitHub Actions artifacts (police-story-cartoon / in-this-town-video)"
+  }
+}

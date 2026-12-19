@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { getInputProps } from 'remotion';
-import { V3, camAt, palette, sunDir, clamp, shotNo, todOf } from './cues';
+import { V3, camAt, palette, sunDir, clamp, shotNo, todOf, LENS } from './cues';
 import { Actor } from './cast';
 import { castLook } from './lookmotion';
 import { charTexture, setFrame, setLook, CW, CH, PX, OY as CANVAS_OY, FEET } from './draw';
@@ -72,7 +72,7 @@ export const Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   const actors = castLook(t, c.p);
   const pts = fxLights(t).slice(0, 3);
   // a high noon sun draws no rim; the backlit shot (S4) has no characters; the lamp rims the keeper in S3
-  const card: CardLight[] = [{ dir: sd, col: pal.sun, i: pal.sunI * 1.12, rim: tod === 'dawn' || tod === 'dusk' ? 1.6 : 0 }, ...pts.map((l) => ({ pos: l.pos, col: l.col, i: l.i, rim: 2.4 }))];
+  const card: CardLight[] = [{ dir: sd, col: pal.sun, i: pal.sunI * 1.12, rim: tod === 'backlit' ? 2.2 : 0 }, ...pts.map((l) => ({ pos: l.pos, col: l.col, i: l.i, rim: 2.4 }))];
   AUDIT.actors = actors;
   const lead = actors[0];
   setCardLights(card, { amb: pal.amb, ambI: pal.ambI, at: lead?.pos ?? c.l, level: 1.3 / pal.exp });   // the world takes the exposure, the cards keep their level
@@ -95,7 +95,8 @@ export const Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       <World t={t} cam={c.p} actors={actors} />
       {actors.map((a) => <Char key={a.id} a={a} cam={c.p} />)}
       {actors.map((a) => <Contact key={'c' + a.id} a={a} />)}
-      {audit ? <AuditPass frame={frame} /> : <LightPost fd={c.fd} ap={c.ap} bloom={tod === 'dawn' || tod === 'dusk' ? 0.38 : 0.16} expo={pal.exp} metal={1.2} />}
+      {audit ? <AuditPass frame={frame} /> : <LightPost fd={c.fd} ap={c.ap} bloom={tod === 'backlit' ? 0.4 : 0.16} expo={pal.exp}
+        probe={n === 3 ? [LENS[0] + 4, LENS[1], LENS[2] + 4] : undefined} pkey={n === 3 ? 'lantern' : undefined} metal={1.2} />}
     </>
   );
 };
