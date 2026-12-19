@@ -9,9 +9,12 @@ investigators are reviewing it, and the officer is on administrative duties
 for 30 days). It is a cartoon reconstruction based on public news facts —
 not their footage, not their narration, and names/details are kept generic.
 
-GitHub generates a computer narrator voice (edge-tts) from `script.txt`,
-times every word to that voice (`tools/prepare_words.py`), draws the cartoon
-in 16 parallel shards, then joins the pictures and adds the voice on top.
+GitHub generates the narration with Kokoro (an expressive text-to-speech
+voice) from `script.txt`, times every word to that voice
+(`tools/prepare_words.py`), generates an original eerie piano loop in the
+mood of the "In This Town" background music (`tools/make_music.py`, mixed
+quietly under the voice), draws the cartoon in 16 parallel shards, then
+joins pictures, voice and music on top.
 
 ---
 # In This Town (main branch version)

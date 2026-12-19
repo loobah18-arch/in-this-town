@@ -6,7 +6,7 @@ on:
 jobs:
   voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     outputs:
       total_frames: ${{ steps.words.outputs.total_frames }}
     steps:
@@ -14,20 +14,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install voice tools
+      - name: Install voice tools (human-sounding Kokoro, CPU)
         run: |
-          pip install -q edge-tts
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile numpy
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Generate the narrator voice (in GitHub)
+        run: python3 tools/make_narration.py --script script.txt --out mix.wav --segments segments.json
+      - name: Generate the eerie piano loop music (in GitHub)
         run: |
-          edge-tts --voice en-US-ChristopherNeural -f script.txt \
-            --write-media narration.mp3 --write-subtitles narration.srt
-          ffmpeg -hide_banner -loglevel error -y -i narration.mp3 -ar 44100 -ac 1 mix.wav
-          ls -lh mix.wav narration.srt
+          SECONDS_TOTAL=$(python3 -c "import json; print(json.load(open('segments.json'))[-1]['end'] + 0.6)")
+          python3 tools/make_music.py --seconds "$SECONDS_TOTAL" --out music.wav
+          ls -lh mix.wav music.wav segments.json
       - name: Time every word to the real voice
         id: words
         run: |
-          python3 tools/prepare_words.py --script script.txt --srt narration.srt --out words.json | tee words.log
+          python3 tools/prepare_words.py --script script.txt --segments segments.json --out words.json | tee words.log
           FRAMES=$(grep -o 'total_frames=[0-9]*' words.log | cut -d= -f2)
           echo "total_frames=$FRAMES" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
@@ -35,6 +37,7 @@ jobs:
           name: voice-and-words
           path: |
             mix.wav
+            music.wav
             words.json
           retention-days: 1
 
@@ -113,8 +116,9 @@ jobs:
           mkdir -p out
           ls -1 shards/part_*.mp4 | sort | awk '{print "file \x27"$0"\x27"}' > concat.txt
           ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy out/silent.mp4
-          ffmpeg -hide_banner -loglevel error -y -i out/silent.mp4 -i vw/mix.wav \
-            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 128k -shortest out/final.mp4
+          ffmpeg -hide_banner -loglevel error -y -i out/silent.mp4 -i vw/mix.wav -i vw/music.wav \
+            -filter_complex "[2:a]volume=0.13[music];[1:a][music]amix=inputs=2:duration=first:normalize=0[aout]" \
+            -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 160k -shortest out/final.mp4
           ls -lh out/final.mp4
           ffprobe -v error -show_entries format=duration -of compact out/final.mp4
       - name: Upload final video

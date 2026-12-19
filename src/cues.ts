@@ -46,7 +46,7 @@ export const at = (x: number, z: number, dy = 0): V3 => [x, dy, z];
 export const BAKERY: V3 = [-4, 0, -9.6];      // kept: bakery doorway position on this street
 export const OFFICER_HOME: V3 = [-2, 0, -4.5]; // where the off-duty officer stands
 export const MAN_HOME: V3 = [0.6, 0, -4.5];    // where the man steps forward
-export const LAMP_XS = [-12, 0, 12];
+export const LAMP_XS = [-13, 13];
 
 // ---------- times of day ----------
 export type Tod = 'dawn' | 'day' | 'dusk' | 'night';
@@ -69,8 +69,8 @@ const K = (): Key[] => {
   const c = (n: number) => cutOf(n), end = (n: number) => cutOf(n + 1);
   return [
     // S1 the stop: wide night street, officer's SUV parked left, officer steps out
-    { t: c(1), p: [-11, 2.6, 9], l: [-3, 2.2, -10], f: 48, cut: true, ap: 6, fd: 24 },
-    { t: end(1), p: [-8, 2.6, 6], l: [-2, 2.0, -8], f: 45, ap: 6, fd: 20 },
+    { t: c(1), p: [-13, 3.4, 12], l: [-2, 2.0, -9], f: 48, cut: true, ap: 6, fd: 26 },
+    { t: end(1), p: [-9, 3.0, 8], l: [-1, 2.0, -8], f: 45, ap: 6, fd: 22 },
     // S2 the group on the sidewalk, the officer talking to them
     { t: c(2), p: [-6, 1.9, 4], l: [1, 1.4, -6], f: 44, cut: true, ap: 10, fd: 12 },
     { t: end(2), p: [-4, 1.9, 2], l: [1.5, 1.4, -6], f: 42, ap: 10, fd: 11 },

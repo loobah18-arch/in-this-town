@@ -83,11 +83,12 @@ const Tree: React.FC<{ p: V3; s?: number }> = ({ p, s = 1 }) => (
 
 const Lamp: React.FC<{ x: number; lit: boolean }> = ({ x, lit }) => {
   const head = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFF2C8', emissive: '#FFC46B', emissiveIntensity: lit ? 2.4 : 0.02, roughness: 0.4 }), [lit]);
+  const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#23232A', roughness: 0.6, metalness: 0.5 }), []);
   return (
     <group position={[x, 0, -2.6]}>
-      <mesh position={[0, 2, 0]} castShadow><cylinderGeometry args={[0.06, 0.09, 4, 8]} /></mesh>
+      <mesh material={pole} position={[0, 2, 0]} castShadow><cylinderGeometry args={[0.06, 0.09, 4, 8]} /></mesh>
       <mesh position={[0, 4.15, 0]} material={head}><sphereGeometry args={[0.22, 12, 10]} /></mesh>
-      <mesh position={[0, 0.15, 0]} castShadow><cylinderGeometry args={[0.22, 0.28, 0.3, 8]} /></mesh>
+      <mesh material={pole} position={[0, 0.15, 0]} castShadow><cylinderGeometry args={[0.22, 0.28, 0.3, 8]} /></mesh>
     </group>
   );
 };
@@ -143,13 +144,13 @@ const Car: React.FC<{ t: number }> = () => {
 // lit windows glow in the evening shots (plain emissive panes in front of the house fronts)
 const LitWindows: React.FC<{ t: number }> = ({ t }) => {
   if (todOf(shotNo(t)) !== 'night') return null;
-  const m = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFD98A', emissive: '#FFB84D', emissiveIntensity: 1.6, roughness: 0.5 }), []);
+  const m = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFD98A', emissive: '#FFB84D', emissiveIntensity: 0.85, roughness: 0.5 }), []);
   const panes: [number, number][] = [];
   for (const hx of [-22, -13, -4, 5, 14, 23]) for (const dx of [-1.9, 0, 1.9]) for (const y of [1.9, 4.1]) panes.push([hx + dx, y]);
   return (
     <group>
       {panes.map(([x, y], i) => (
-        <mesh key={i} material={m} position={[x, y, -12.44]}><planeGeometry args={[0.85, 1.15]} /></mesh>
+        <mesh key={i} material={m} position={[x, y, -12.44]}><planeGeometry args={[0.62, 0.95]} /></mesh>
       ))}
     </group>
   );
@@ -179,7 +180,6 @@ export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, ca
       <Sky t={t} cam={cam} />
       <Ground />
       {HOUSES.map((h, i) => <House key={i} p={h.p} yaw={0} w={h.w} d={h.d} h={h.h} porch />)}
-      <mesh material={sign} position={[-4, 3.55, -11.55]} castShadow><boxGeometry args={[4.4, 1.1, 0.12]} /></mesh>
       <ClockTower />
       <Tree p={[-18, 0, -8]} s={1.15} />
       <Tree p={[-9.5, 0, -7.4]} />

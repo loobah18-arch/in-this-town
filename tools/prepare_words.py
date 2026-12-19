@@ -35,10 +35,30 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default="script.txt")
     ap.add_argument("--srt", default="narration.srt")
+    ap.add_argument("--segments", default="")
     ap.add_argument("--out", default="words.json")
     a = ap.parse_args()
 
     words = open(a.script).read().split()
+    if a.segments:
+        segs = json.load(open(a.segments))
+        lines = [ln.strip() for ln in open(a.script) if ln.strip()]
+        assert len(segs) == len(lines), f"{len(segs)} segments vs {len(lines)} script lines"
+        out, wi = [], 0
+        for seg, ln in zip(segs, lines):
+            ws = ln.split()
+            total = sum(len(w) + 1 for w in ws) or 1
+            off = 0
+            for w in ws:
+                dur = (len(w) + 1) / total * (seg["end"] - seg["start"])
+                st = seg["start"] + off / total * (seg["end"] - seg["start"])
+                out.append({"w": w, "s": round(st, 3), "e": round(st + dur, 3)})
+                off += len(w) + 1
+                wi += 1
+        json.dump(out, open(a.out, "w"), separators=(",", ":"))
+        total_frames = round((out[-1]["e"] + 0.6) * 30)
+        print(f"{len(out)} words (segments), last word ends {out[-1]['e']}s, total_frames={total_frames}")
+        return
     cues = parse_srt(open(a.srt).read())
     if not cues:
         raise SystemExit("no subtitle cues parsed")
