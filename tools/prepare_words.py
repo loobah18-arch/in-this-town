@@ -41,12 +41,12 @@ def main():
 
     words = open(a.script).read().split()
     if a.segments:
+        # segments are individual spoken sentences with their own timings;
+        # each segment's words are spread over its own audio by length
         segs = json.load(open(a.segments))
-        lines = [ln.strip() for ln in open(a.script) if ln.strip()]
-        assert len(segs) == len(lines), f"{len(segs)} segments vs {len(lines)} script lines"
-        out, wi = [], 0
-        for seg, ln in zip(segs, lines):
-            ws = ln.split()
+        out = []
+        for seg in segs:
+            ws = seg["text"].split()
             total = sum(len(w) + 1 for w in ws) or 1
             off = 0
             for w in ws:
@@ -54,10 +54,10 @@ def main():
                 st = seg["start"] + off / total * (seg["end"] - seg["start"])
                 out.append({"w": w, "s": round(st, 3), "e": round(st + dur, 3)})
                 off += len(w) + 1
-                wi += 1
+        assert len(out) == len(words), f"{len(out)} segment words vs {len(words)} script words"
         json.dump(out, open(a.out, "w"), separators=(",", ":"))
         total_frames = round((out[-1]["e"] + 0.6) * 30)
-        print(f"{len(out)} words (segments), last word ends {out[-1]['e']}s, total_frames={total_frames}")
+        print(f"{len(out)} words (sentences), last word ends {out[-1]['e']}s, total_frames={total_frames}")
         return
     cues = parse_srt(open(a.srt).read())
     if not cues:

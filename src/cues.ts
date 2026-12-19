@@ -16,10 +16,10 @@ export const DURATION = Math.round((e(WD.length - 1) + 0.6) * FPS) / FPS;
 
 // word anchors (index into words.json)
 export const T = {
-  punch: s(38), fires: s(55), again: s(85), review: s(119), question: s(140),
+  punch: s(50), fires: s(69), again: s(110), review: s(150), question: s(178),
 };
 // first word of each shot
-const SHOT_WORDS = [0, 15, 28, 37, 49, 62, 74, 89, 104, 116, 130];
+const SHOT_WORDS = [0, 16, 31, 46, 62, 76, 90, 114, 130, 148, 166];
 
 // ---------- maths ----------
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
