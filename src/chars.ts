@@ -19,11 +19,11 @@ export const KEEPER: CharSpec = {
 // --- this film's cast (same locked body plan, scaled in cast.ts) ---
 // Milo, the tiny keeper: blue sport coat, red scarf, no hat
 export const HERO: CharSpec = {
-  ...BASE, coat: '#2E4A8C', trousers: '#33302A', accent: '#C9A23A', outfit: 'sport', scarf: '#C02A26',
+  ...BASE, coat: '#2E4A8C', trousers: '#33302A', accent: '#C9A23A', outfit: 'sport', scarf: '#C02A26', boots: true,
   headShape: 'squircle', headTilt: 0.05, bodyShape: 'bean',
 };
 // the Storm Giant: dark uniform coat, crown, grey beard (cast at giant scale)
 export const GIANT: CharSpec = {
-  ...BASE, coat: '#2A2E3E', trousers: '#23242C', accent: '#C9A23A', outfit: 'uniform', hat: 'crown', hatCol: '#C9A23A',
+  ...BASE, coat: '#3A3F52', trousers: '#23242C', accent: '#C9A23A', outfit: 'greatcoat', hat: 'crown', hatCol: '#C9A23A',
   boots: true, headShape: 'bean', headTilt: -0.04, bodyShape: 'barrel', beard: '#8A8378', beardStyle: 'full',
 };

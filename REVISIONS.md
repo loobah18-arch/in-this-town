@@ -42,3 +42,11 @@ loudness fix → `tools/measure_video.py` numbers printed in the log.
 
 Next round candidates (from stills): giant close-up framing, phrase-card
 size/weight vs reel, rock flight timing, loudness after normalization.
+
+## Round 2 — visible reel-gap fixes (branch feature/giant-reel-loop)
+
+Measured gaps vs reel: cuts 0.25/s (target ~0.9), loudness -16.1 (target -14),
+hero cropped at frame edge in stamp wide shot, giant legs thin in close-up.
+Fixes: rapid punch-in camera cuts inside every shot (23 cut keys, ~0.65/s);
+two-pass loudness with peak limiter (tested locally: -14.08 LUFS, TP -1.0);
+hero re-framed into shot 5; giant in long greatcoat; hero boots.
