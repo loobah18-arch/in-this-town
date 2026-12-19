@@ -14,7 +14,7 @@ export const T = {
   circle: s(15), storm: s(26), standing: s(50), one: s(58), footstep: s(78),
 };
 // first word of each shot
-const SHOT_WORDS = [0, 16, 29, 41, 51, 65];
+const SHOT_WORDS = [0, 8, 16, 20, 29, 35, 41, 46, 51, 58, 65, 72];
 
 // ---------- maths ----------
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -49,7 +49,7 @@ export const groundY = (x: number, z: number) => {
   const lump = 0.25 * Math.sin(x * 0.09 + z * 0.05) + 0.18 * Math.sin(x * 0.23 - z * 0.17);
   const back = sprog(z, -150, -190) * 7;                            // the maritime forest ridge behind
   let y = plain + dune(x, z) + (z < -76 ? lump : 0) + back;
-  for (const T0 of [TOWER_A, TOWER_B]) { const d = Math.hypot(x - T0[0], z - T0[2]); y = lerp(PLAIN_Y + 0.05, y, sprog(d, 9, 16)); }   // a level pad round each tower
+  for (const T0 of [TOWER_A, TOWER_B, [0, 0, -68], [2, 0, -88]]) { const d = Math.hypot(x - T0[0], z - T0[2]); y = lerp(PLAIN_Y + 0.05, y, sprog(d, 9, 16)); }   // level pads: towers, circle, giant
   return y;
 };
 export const at = (x: number, z: number, dy = 0): V3 => [x, groundY(x, z) + dy, z];
@@ -86,7 +86,7 @@ export type Pal = { sun: string; sunI: number; hemiTop: string; hemiBot: string;
 // counterfactual: tower B is shown unpainted, the sun behind both, two matching shapes in the sea haze.
 const PALS: Record<Tod, Pal> = {
   day: { sun: '#FFF0D2', sunI: 3.1, hemiTop: '#8C9CFF', hemiBot: '#6A5A8C', hemi: 1.05, zen: '#2E62C2', hor: '#D8E6F0', fog: '#C4D4E0', elev: 0.78, az: 1.05, exp: 1.85, fogNear: 60, fogFar: 520, cover: 0.32, belly: '#C8CCDC', cloud: '#F6F4F0', amb: '#DCDCFF', ambI: 0.5, sea: '#1E6E8E', seaFar: '#6FA4BE' },
-  backlit: { sun: '#FFE6B8', sunI: 3.0, hemiTop: '#6A74C8', hemiBot: '#3A3058', hemi: 0.55, zen: '#3A5AA8', hor: '#F0D8B4', fog: '#A8A0A8', elev: 0.16, az: Math.PI - 0.1, exp: 1.3, fogNear: 60, fogFar: 640, cover: 0.25, belly: '#D8C8B4', cloud: '#F8E8D0', amb: '#C4BCFF', ambI: 0.4, sea: '#2A5A78', seaFar: '#C8C4B8' },
+  backlit: { sun: '#FFE6B8', sunI: 3.0, hemiTop: '#6A74C8', hemiBot: '#3A3058', hemi: 0.55, zen: '#3A5AA8', hor: '#F0D8B4', fog: '#A8A0A8', elev: 0.16, az: Math.PI - 0.1, exp: 1.3, fogNear: 60, fogFar: 640, cover: 0.25, belly: '#D8C8B4', cloud: '#F8E8D0', amb: '#FFE2B8', ambI: 0.4, sea: '#2A5A78', seaFar: '#C8C4B8' },
 };
 export const palette = (t: number): Pal => PALS[todOf(shotNo(t))];
 export const sunDir = (t: number): V3 => { const p = palette(t); return [Math.sin(p.az) * Math.cos(p.elev), Math.sin(p.elev), Math.cos(p.az) * Math.cos(p.elev)]; };
@@ -106,25 +106,43 @@ type Key = { t: number; p: V3; l: V3; f: number; r?: number; cut?: boolean; fd?:
 const K = (): Key[] => {
   const c = (n: number) => cutOf(n), end = (n: number) => cutOf(n + 1);
   return [
-    // S1 the rule: hero small in the circle foreground, the Storm Giant looming behind
-    { t: c(1), p: [4, 3.6, -50], l: [-1, 7, -88], f: 52, cut: true, ap: 8, fd: 30 },
-    { t: end(1), p: [2.5, 4.0, -54], l: [-1, 6, -84], f: 48, ap: 8, fd: 27 },
-    // S2 top-down on the glowing circle: ten heartbeats
-    { t: c(2), p: [0.6, 15, -55], l: [0, 2.6, -68], f: 46, cut: true, ap: 8, fd: 16 },
-    { t: end(2), p: [1.2, 13, -57], l: [0, 2.6, -68], f: 44, ap: 8, fd: 15 },
-    // S3 the stamp: ground-level, slight roll as the cliff cracks
-    { t: c(3), p: [-6, 2.4, -58], l: [0, 3.2, -70], f: 44, cut: true, ap: 10, fd: 14 },
-    { t: c(3) + 0.4, p: [-5.4, 2.2, -59], l: [0, 3.2, -70], f: 46, r: 0.045, ap: 10, fd: 14 },
-    { t: end(3), p: [-4.2, 2.6, -60], l: [0, 3.4, -70], f: 44, r: -0.03, ap: 10, fd: 13 },
-    // S4 the Giant looms down, baffled: close on his face
-    { t: c(4), p: [3, 13, -70], l: [1, 15, -92], f: 40, cut: true, ap: 12, fd: 24 },
-    { t: end(4), p: [2.2, 12.4, -73], l: [1, 14.6, -92], f: 42, ap: 12, fd: 22 },
-    // S5 the count: low close on Milo as the stone splits
-    { t: c(5), p: [1.8, 3.4, -60], l: [0, 3.8, -68], f: 42, cut: true, ap: 12, fd: 9 },
-    { t: end(5), p: [1.2, 3.6, -62], l: [0, 3.8, -68], f: 40, ap: 12, fd: 8 },
-    // S6 he steps free: hero walks toward camera, crater behind
-    { t: c(6), p: [2, 3.6, -54], l: [0, 4, -66], f: 44, cut: true, ap: 10, fd: 12 },
-    { t: DURATION, p: [1.2, 3.4, -58], l: [0, 3.8, -64], f: 42, ap: 10, fd: 10 },
+    // S1 the rule: hero in circle foreground, giant looming behind (title card)
+    { t: c(1), p: [4, 4.2, -48], l: [-1, 6, -86], f: 52, cut: true, ap: 8, fd: 28 },
+    { t: end(1), p: [2.5, 4.4, -52], l: [-1, 5.5, -82], f: 48, ap: 8, fd: 25 },
+    // S2 push-in on Milo as the rule lands
+    { t: c(2), p: [1.5, 3.4, -58], l: [0, 3.8, -68], f: 44, cut: true, ap: 12, fd: 11 },
+    { t: end(2), p: [1.2, 3.4, -61], l: [0, 3.8, -68], f: 42, ap: 12, fd: 10 },
+    // S3 top-down on the glowing circle: ten heartbeats
+    { t: c(3), p: [0.6, 15, -55], l: [0, 2.6, -68], f: 46, cut: true, ap: 8, fd: 16 },
+    { t: end(3), p: [1.2, 13, -57], l: [0, 2.6, -68], f: 44, ap: 8, fd: 15 },
+    // S4 Milo front close, storm coming
+    { t: c(4), p: [2.2, 3.6, -60], l: [0, 3.8, -68], f: 38, cut: true, ap: 12, fd: 9 },
+    { t: end(4), p: [1.8, 3.6, -62], l: [0, 3.8, -68], f: 36, ap: 12, fd: 8 },
+    // S5 the Giant raises his fist to stamp
+    { t: c(5), p: [-7, 3.2, -56], l: [1, 6, -84], f: 48, cut: true, ap: 8, fd: 26 },
+    { t: end(5), p: [-5, 3.6, -58], l: [1, 5, -82], f: 44, ap: 8, fd: 24 },
+    // S6 impact: low at the circle, camera jolts with the roll
+    { t: c(6), p: [-2.5, 1.7, -60], l: [0, 2.8, -68], f: 50, cut: true, ap: 10, fd: 9 },
+    { t: c(6) + 0.3, p: [-2.2, 2.1, -61], l: [0, 2.8, -68], f: 52, r: 0.09, ap: 10, fd: 9 },
+    { t: end(6), p: [-2, 2.0, -62], l: [0, 2.9, -68], f: 48, r: -0.05, ap: 10, fd: 9 },
+    // S7 the Giant looms down, baffled (medium)
+    { t: c(7), p: [5, 6, -66], l: [1, 10, -90], f: 44, cut: true, ap: 10, fd: 24 },
+    { t: end(7), p: [4, 6, -69], l: [1, 10, -90], f: 42, ap: 10, fd: 23 },
+    // S8 his face, close: "How are you still standing?!"
+    { t: c(8), p: [3, 13, -72], l: [1, 15, -92], f: 38, cut: true, ap: 12, fd: 22 },
+    { t: end(8), p: [2.4, 12.6, -75], l: [1, 14.6, -92], f: 40, ap: 12, fd: 21 },
+    // S9 the count: Milo close, fist up on "One!"
+    { t: c(9), p: [1.8, 3.4, -60], l: [0, 3.8, -68], f: 42, cut: true, ap: 12, fd: 9 },
+    { t: end(9), p: [1.4, 3.5, -62], l: [0, 3.8, -68], f: 40, ap: 12, fd: 8 },
+    // S10 the stone splits: low across the circle
+    { t: c(10), p: [-3, 1.9, -61], l: [0, 2.9, -68], f: 50, cut: true, ap: 10, fd: 9 },
+    { t: end(10), p: [-2.2, 2.1, -63], l: [0, 3, -68], f: 48, ap: 10, fd: 8 },
+    // S11 he steps free, walking out toward camera
+    { t: c(11), p: [2, 3.6, -54], l: [0, 4, -66], f: 44, cut: true, ap: 10, fd: 12 },
+    { t: end(11), p: [1.6, 3.5, -57], l: [0, 3.8, -65], f: 42, ap: 10, fd: 11 },
+    // S12 pullback: crater + recoiling Giant, the footstep lands
+    { t: c(12), p: [6, 7, -44], l: [0, 5, -80], f: 50, cut: true, ap: 8, fd: 36 },
+    { t: DURATION, p: [4, 6, -48], l: [0, 5, -78], f: 48, ap: 8, fd: 34 },
   ];
 };
 let KEYS: Key[] | null = null;

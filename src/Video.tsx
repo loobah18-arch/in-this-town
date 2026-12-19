@@ -47,11 +47,11 @@ const SpeedLines: React.FC<{ t: number }> = ({ t }) => {
 // Big gold phrase cards in the style of the reference reel: the title card
 // opens the film, then one key line flashes at the top of each shot.
 const PHRASES: Record<number, string> = {
-  2: 'Stay in the circle.',
-  3: 'STAMP!',
-  4: '\u201cHow are you still standing?!\u201d',
-  5: 'ONE!',
-  6: 'MY FOOTSTEP.',
+  3: 'Stay in the circle.',
+  5: 'STAMP!',
+  8: '\u201cHow are you still standing?!\u201d',
+  10: 'ONE!',
+  12: 'MY FOOTSTEP.',
 };
 const BigLines: React.FC<{ t: number }> = ({ t }) => {
   const n = shotNo(t);
@@ -61,7 +61,7 @@ const BigLines: React.FC<{ t: number }> = ({ t }) => {
     return (
       <div style={{ position: 'absolute', left: 30, right: 30, top: 430, textAlign: 'center' }}>
         <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 44, letterSpacing: 6, color: '#E8D9B0', textShadow: '0 3px 10px rgba(0,0,0,0.8)' }}>IN THIS TOWN</div>
-        <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 88, lineHeight: 1.12, color: '#F5D67B', WebkitTextStroke: '2px rgba(60,40,0,0.85)', paintOrder: 'stroke fill', textShadow: '0 5px 16px rgba(0,0,0,0.75)', marginTop: 8 }}>The Storm Giant\u2019s Circle</div>
+        <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 88, lineHeight: 1.12, color: '#F5D67B', WebkitTextStroke: '2px rgba(60,40,0,0.85)', paintOrder: 'stroke fill', textShadow: '0 5px 16px rgba(0,0,0,0.75)', marginTop: 8 }}>The Storm Giant's Circle</div>
       </div>
     );
   }
@@ -70,7 +70,7 @@ const BigLines: React.FC<{ t: number }> = ({ t }) => {
   const pop = Math.min(1, Math.max(0, since / 0.18));
   return (
     <div style={{ position: 'absolute', left: 40, right: 40, top: 560, textAlign: 'center', transform: `scale(${0.85 + 0.15 * pop})` }}>
-      <span style={{ fontFamily: serif, fontWeight: 700, fontSize: 92, lineHeight: 1.12, color: '#F5D67B', WebkitTextStroke: '2px rgba(60,40,0,0.85)', paintOrder: 'stroke fill', textShadow: '0 5px 16px rgba(0,0,0,0.75)' }}>{phrase}</span>
+      <span style={{ fontFamily: serif, fontWeight: 700, fontSize: 108, lineHeight: 1.12, color: '#F5D67B', WebkitTextStroke: '2px rgba(60,40,0,0.85)', paintOrder: 'stroke fill', textShadow: '0 5px 16px rgba(0,0,0,0.75)' }}>{phrase}</span>
     </div>
   );
 };

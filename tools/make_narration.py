@@ -20,13 +20,13 @@ from kokoro import KPipeline
 SR = 24000
 VOICE = "am_adam"
 # speaking speed per script line (shot): faster in the rush, slower at the end
-SPEEDS = [1.02, 0.98, 1.06, 1.10, 1.06, 1.00, 0.97, 1.06, 0.95, 0.93, 0.90]
+SPEEDS = [1.14, 1.10, 1.22, 1.14, 1.20, 1.10]  # faster, reel-like pace for this 6-line script
 DEFAULT_SPEED = 0.97
 # pause after each LINE index (shots): the punch/fires beats get room to land
-LINE_PAUSES = {3: 0.85, 4: 0.75, 6: 0.7, 9: 0.8}
-DEFAULT_LINE_PAUSE = 0.45
-SENTENCE_PAUSE = 0.22
-BIG_SENTENCE_PAUSE = 0.55  # after "punches..." / "fires." sentences
+LINE_PAUSES = {2: 0.35, 3: 0.5, 4: 0.4}
+DEFAULT_LINE_PAUSE = 0.2
+SENTENCE_PAUSE = 0.1
+BIG_SENTENCE_PAUSE = 0.35  # after "punches..." / "fires." sentences
 
 
 def sentences_of(line):

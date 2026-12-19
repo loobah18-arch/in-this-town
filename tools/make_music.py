@@ -46,8 +46,11 @@ def note(freq, dur, vel):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seconds", type=float, required=True)
+    ap.add_argument("--sr", type=int, default=44100)
     ap.add_argument("--out", default="music.wav")
     a = ap.parse_args()
+    global SR
+    SR = a.sr
 
     total = int(a.seconds * SR)
     out = np.zeros(total + SR * 2, dtype=np.float32)  # tail room for decays
@@ -58,6 +61,8 @@ def main():
         for s_i, m in enumerate(bar):
             at = int((beat * STEP + s_i * STEP) * SR)
             vel = 0.5 if s_i == 0 else 0.30 + 0.10 * ((bar_i + s_i) % 3 == 0)
+            if at >= len(out):
+                continue
             seg = note(midi_hz(m), 1.6, vel)
             end = min(at + len(seg), len(out))
             out[at:end] += seg[: end - at]

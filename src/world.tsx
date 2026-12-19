@@ -3,10 +3,10 @@
 // forest, the sea to the horizon) and the sky (clouds and the sun). Everything is a function of t.
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { V3, palette, sunDir, shotNo, swell, groundY, boatAt, boatPt, NOTCH, TOWER_A, TOWER_B, PLAIN_Y, LENS, rnd } from './cues';
-import { Actor, handWorld } from './cast';
+import { V3, palette, sunDir, shotNo, shotStart, swell, groundY, TOWER_A, TOWER_B, PLAIN_Y, LENS, rnd } from './cues';
+import { Actor } from './cast';
 import { skyMaterial, makeGrass, rng, fbm2 } from './nature';
-import { Tower, Dory, Oar, House, Fence } from './lighthouse';
+import { Tower, House, Fence } from './lighthouse';
 import { ct, glowTex } from './tex2';
 import { tm, canvasTex } from './tex3';
 
@@ -189,7 +189,7 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
   const n = shotNo(t);
   const y = groundY(0, -68);
   const pulse = 1 + 0.03 * Math.sin(t * 3.1);
-  const bright = n >= 5 ? '#FFF3C4' : '#FFE9A8';
+  const bright = n >= 9 ? '#FFF3C4' : '#FFE9A8';
   const rocks = useMemo(() => Array.from({ length: 16 }, (_, i) => {
     const a = rnd(i * 7.3) * Math.PI * 2, r = 2.6 + rnd(i * 3.1) * 4.5;
     return { x: Math.cos(a) * r, z: -68 + Math.sin(a) * r * 0.8, s: 0.35 + rnd(i * 5.7) * 0.8, ry: rnd(i * 9.3) * 3 };
@@ -198,7 +198,7 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
   const craterM = useMemo(() => new THREE.MeshStandardMaterial({ color: '#241B14', roughness: 1 }), []);
   return (
     <group>
-      {n >= 5 && (
+      {n >= 10 && (
         <mesh material={craterM} position={[0, y + 0.03, -68]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <circleGeometry args={[2.5, 28]} />
         </mesh>
@@ -207,11 +207,17 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
         <torusGeometry args={[1.55, 0.055, 8, 48]} />
         <meshBasicMaterial color={bright} toneMapped={false} />
       </mesh>
-      {n >= 3 && rocks.map((r, i) => (
-        <mesh key={i} material={rockM} position={[r.x, groundY(r.x, r.z) + r.s * 0.3, r.z]} rotation={[0, r.ry, 0]} castShadow receiveShadow>
-          <boxGeometry args={[r.s, r.s * 0.7, r.s * 0.85]} />
-        </mesh>
-      ))}
+      {n >= 5 && rocks.map((r, i) => {
+        // rocks leap on the stamp (shot 6): a short arc up, a spin, then they land and stay
+        const p = n === 6 ? Math.min(1, Math.max(0, (t - shotStart(t)) / 0.55)) : 1;
+        const arc = n === 6 ? Math.sin(p * Math.PI) * (0.35 + r.s * 0.55) : 0;
+        const spin = (rnd(i * 13.7) - 0.5) * 2.4 * p * (1 - p) * 4;
+        return (
+          <mesh key={i} material={rockM} position={[r.x, groundY(r.x, r.z) + r.s * 0.3 + arc, r.z]} rotation={[spin, r.ry, spin * 0.6]} castShadow receiveShadow>
+            <boxGeometry args={[r.s, r.s * 0.7, r.s * 0.85]} />
+          </mesh>
+        );
+      })}
     </group>
   );
 };
@@ -229,9 +235,7 @@ const Gulls: React.FC<{ t: number; cam: V3; list: [number, number, number, numbe
 export const fxLights = (t: number): { pos: V3; col: string; i: number }[] => (shotNo(t) === 3 ? [{ pos: LENS, col: '#FFCF8A', i: 6 }] : []);
 
 export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, cam, actors }) => {
-  const n = shotNo(t), b = boatAt(t);
-  const sailor = actors.find((a) => a.id.startsWith('sailor'));
-  const sculling = sailor && (n === 1 || n === 6);
+  const n = shotNo(t);
   return (
     <group>
       <Sky t={t} cam={cam} />
@@ -242,7 +246,7 @@ export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, ca
       <Shrubs />
       <Surf t={t} />
       <Tower p={[TOWER_A[0], PLAIN_Y, TOWER_A[2]]} painted={false} t={t} lampOn={0} />
-      <Tower p={[TOWER_B[0], PLAIN_Y, TOWER_B[2]]} painted={n !== 4} t={t} lampOn={n === 3 || n === 5 ? (((t + 1) % 4) < 1.4 ? 0.95 : 0.12) : 0} />
+      <Tower p={[TOWER_B[0], PLAIN_Y, TOWER_B[2]]} painted={n !== 7} t={t} lampOn={n === 5 || n === 12 ? (((t + 1) % 4) < 1.4 ? 0.95 : 0.12) : 0} />
       <House p={[34, groundY(34, -97), -97]} yaw={-0.35} w={12} d={7} h={6.5} />
       <House p={[-30, groundY(-30, -88), -88]} yaw={0.3} w={8} d={6} h={5.5} />
       <Fence a={[24, -88]} b={[44, -95]} y={groundY} />
