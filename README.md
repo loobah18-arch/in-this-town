@@ -44,3 +44,29 @@ draw all 503 frames, join them into `short.mp4`, and save it as the
 To change the story: edit the script in `tools/make_words.mjs`, run
 `node tools/make_words.mjs`, update `TOTAL` in the workflow to the new frame
 count, and update the shot/word anchors in `src/cues.ts`.
+
+## Reference kit added (from the Drive master-animated-shorts kit)
+
+Everything from the kit that this repo was missing is now included, adapted
+for GitHub-only work (no Claude-app steps, no paid voice service):
+
+- `SKILL.md` (repo root) — the full method/rulebook, with voice direction
+  rewritten for our Kokoro generator (`tools/make_narration.py`)
+- `brand.json` / `brand.example.json` — channel/host/voice/format identity
+- `LICENSE.md` — the kit's draft licence (review before any selling use)
+- `references/acting/` — acting + motion rules, face-kit images, head tracker
+- `references/audit/` — audit method, overlap/camera check examples
+- `references/light-kit/` — lighting guide + example images + light code
+- `references/nature/` — nature guide, lab code, scenery/tree reference photos
+- `references/templates/` — production brief (v4), build-chain and
+  realistic-environments templates
+- `references/camo-tree/` — the second example film in full (POV, depth of
+  field, nature/effects, full sound mixer), **except** its paid-voice adapter
+  tools (`gen_take` / `list_history` / `fetch_history`), which are excluded
+- `references/source/` extras we lacked: filled production brief, source
+  README, demo contact sheet, FaceSheet. (Its code also lives flattened at
+  the repo root in `src/` + `tools/` — that is what the workflow builds.)
+- `references/README.md` — the kit contents list, adapted for GitHub
+
+Deliberately not added: the mobile Claude-app setup guide and contest PDF,
+and any paid text-to-speech service or keys.
