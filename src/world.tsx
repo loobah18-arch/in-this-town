@@ -184,36 +184,37 @@ const Buoy: React.FC<{ t: number; p: [number, number] }> = ({ t, p }) => {
   );
 };
 
-// --- channel buoys for this film: red cone / green can pairs marking the safe water ---
-// Each lamp flashes in its own rhythm (red every 3 s, green every 5 s), like a name.
-const ChannelBuoy: React.FC<{ t: number; p: [number, number]; red: boolean; phase: number; period: number }> = ({ t, p, red, phase, period }) => {
-  const y = swell(p[0], p[1], t);
-  const on = ((t + phase) % period) < 0.9;
-  const body = useMemo(() => new THREE.MeshStandardMaterial({ color: red ? '#C02A26' : '#1E7A46', roughness: 0.55 }), [red]);
-  const mast = useMemo(() => new THREE.MeshStandardMaterial({ color: '#242428', roughness: 0.5, metalness: 0.5 }), []);
-  const tilt = 0.04 * Math.sin(t * 0.9 + phase * 2);
+// --- the glowing circle and its cracked rocks ---
+const CircleMark: React.FC<{ t: number }> = ({ t }) => {
+  const n = shotNo(t);
+  const y = groundY(0, -68);
+  const pulse = 1 + 0.03 * Math.sin(t * 3.1);
+  const bright = n >= 5 ? '#FFF3C4' : '#FFE9A8';
+  const rocks = useMemo(() => Array.from({ length: 16 }, (_, i) => {
+    const a = rnd(i * 7.3) * Math.PI * 2, r = 2.6 + rnd(i * 3.1) * 4.5;
+    return { x: Math.cos(a) * r, z: -68 + Math.sin(a) * r * 0.8, s: 0.35 + rnd(i * 5.7) * 0.8, ry: rnd(i * 9.3) * 3 };
+  }), []);
+  const rockM = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8A7A66', roughness: 0.95 }), []);
+  const craterM = useMemo(() => new THREE.MeshStandardMaterial({ color: '#241B14', roughness: 1 }), []);
   return (
-    <group position={[p[0], y - 0.15, p[1]]} rotation={[tilt, 0, tilt * 0.7]}>
-      {red
-        ? <mesh material={body} position={[0, 0.85, 0]} castShadow receiveShadow><coneGeometry args={[1.05, 1.9, 20]} /></mesh>
-        : <mesh material={body} position={[0, 0.8, 0]} castShadow receiveShadow><cylinderGeometry args={[0.95, 1.05, 1.7, 20]} /></mesh>}
-      <mesh material={mast} position={[0, 2.2, 0]} castShadow><cylinderGeometry args={[0.07, 0.07, 1.1, 8]} /></mesh>
-      <mesh position={[0, 2.85, 0]}>
-        <sphereGeometry args={[0.24, 12, 10]} />
-        <meshBasicMaterial color={on ? (red ? '#FF453A' : '#3DFF7A') : '#181A1C'} toneMapped={false} />
+    <group>
+      {n >= 5 && (
+        <mesh material={craterM} position={[0, y + 0.03, -68]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[2.5, 28]} />
+        </mesh>
+      )}
+      <mesh position={[0, y + 0.09, -68]} rotation={[Math.PI / 2, 0, 0]} scale={pulse}>
+        <torusGeometry args={[1.55, 0.055, 8, 48]} />
+        <meshBasicMaterial color={bright} toneMapped={false} />
       </mesh>
+      {n >= 3 && rocks.map((r, i) => (
+        <mesh key={i} material={rockM} position={[r.x, groundY(r.x, r.z) + r.s * 0.3, r.z]} rotation={[0, r.ry, 0]} castShadow receiveShadow>
+          <boxGeometry args={[r.s, r.s * 0.7, r.s * 0.85]} />
+        </mesh>
+      ))}
     </group>
   );
 };
-const ChannelBuoys: React.FC<{ t: number }> = ({ t }) => (
-  <group>
-    {/* pairs straddle the boat's course (from (4,10) toward tower B), tabletops of safe water between */}
-    <ChannelBuoy t={t} p={[14.2, -19.1]} red phase={0} period={3} />
-    <ChannelBuoy t={t} p={[0.2, -20.6]} red={false} phase={1.7} period={5} />
-    <ChannelBuoy t={t} p={[17.6, -51.0]} red phase={1.1} period={3} />
-    <ChannelBuoy t={t} p={[3.6, -52.4]} red={false} phase={3.4} period={5} />
-  </group>
-);
 
 const Gulls: React.FC<{ t: number; cam: V3; list: [number, number, number, number][] }> = ({ t, cam, list }) => (
   <group>
@@ -246,10 +247,7 @@ export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, ca
       <House p={[-30, groundY(-30, -88), -88]} yaw={0.3} w={8} d={6} h={5.5} />
       <Fence a={[24, -88]} b={[44, -95]} y={groundY} />
       <Fence a={[-38, -82]} b={[-22, -78]} y={groundY} />
-      <Dory p={b.p} yaw={b.yaw} pitch={b.pitch} roll={b.roll} shipped={n === 2} />
-      {sculling && sailor && <Oar hand={handWorld(sailor, cam, 'R')} notch={boatPt(t, NOTCH)} />}
-      <Buoy t={t} p={[-5.5, -6]} />
-      <ChannelBuoys t={t} />
+      <CircleMark t={t} />
       <Gulls t={t} cam={cam} list={[[-8, 22, -40, 0.3], [6, 26, -55, 1.7], [18, 19, -30, 2.9], [-20, 30, -70, 4.1], [12, 58, -90, 0.9], [22, 55, -96, 2.2]]} />
     </group>
   );

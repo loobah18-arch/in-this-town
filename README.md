@@ -1,25 +1,22 @@
-# Drive-Kit-Only Branch: Channel Buoys
+# Drive-Kit Branch: In This Town — The Storm Giant's Circle
 
-This branch is built **only from the Google Drive master-animated-shorts kit**
-(the `references/source` example film code, `SKILL.md`, `brand` files,
-`LICENSE.md`, and the full `references/` library) — not from the town or
-police-story rewrites on the other branches. The only additions are the
-GitHub rendering glue (workflow + Kokoro voice/music tools from the
-GitHub-edition branch), because the kit itself ships no voice or CI.
+Built on the Drive-kit branch's animation (Drive example film engine:
+characters, sea/coast set, locked light, camera, captions), in the format of
+the “In This Town” reference reel: a 30–40 second vertical story with a
+gold title card, big phrase cards (“STAMP!”, “ONE!”, “MY FOOTSTEP.”),
+dramatic zoom cuts, narration and music underneath.
 
-## The case: why channel buoys blink red and green
+**The case (new story, same format):** the Storm Giant gives little Milo one
+rule — stay inside the glowing circle for ten heartbeats while the storm
+comes in. The Giant stamps, the rock cracks, Milo doesn’t fall; the Giant
+looms down baffled (“How are you still standing?!”), counts it out (“One!”),
+and when Milo finally steps free the crater booms from his single footstep.
 
-A “you” explainer (SKILL Type B): steering home through a narrow channel at
-dusk. Red and green buoys mark the edges of the safe water, each flashing in
-its own rhythm so a skipper can follow the channel between the rocks by
-colour and timing alone.
-
-Story files adapted from the Drive example (lighthouse film):
-`script.txt` (new narration), `src/cues.ts` (word anchors + dawn/dusk
-palettes), `src/world.tsx` (flashing red/green channel-buoy pairs + pulsing
-harbour-light lamp), `tools/make_words.mjs` (new script). Everything else —
-characters, boat, sea, towers, locked light, camera, captions — is the
-Drive example film as shipped.
+Story files adapted from the Drive example: `script.txt` (new narration),
+`src/cues.ts` (anchors/camera for the circle stage), `src/cast.ts`
+(Milo + giant-scale Storm Giant), `src/chars.ts` (hero/giant specs),
+`src/world.tsx` (glowing circle, cracked rocks, crater), `src/Video.tsx`
+(gold title/phrase cards). Everything else is the Drive film as shipped.
 
 ## Render (entirely in GitHub)
 

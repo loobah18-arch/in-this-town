@@ -11,10 +11,10 @@ export const DURATION = Math.round((e(WD.length - 1) + 0.6) * FPS) / FPS;   // t
 
 // word anchors (index into words.json)
 export const T = {
-  height: s(10), candy: s(31), noon: s(39), useless: s(46), identical: s(59), pattern: s(76), look: s(57), knows: s(94), exactly: s(95),
+  circle: s(15), storm: s(26), standing: s(50), one: s(58), footstep: s(78),
 };
 // first word of each shot
-const SHOT_WORDS = [0, 18, 32, 52, 69, 87];
+const SHOT_WORDS = [0, 16, 29, 41, 51, 65];
 
 // ---------- maths ----------
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -41,6 +41,7 @@ export const TOWER_A: V3 = [-15, 0, -94];
 export const TOWER_B: V3 = [16, 0, -102];
 export const PLAIN_Y = 2.6;   // the sandy plain round the towers
 const dune = (x: number, z: number) => 1.6 * Math.exp(-(((z + 68) / 4.2) ** 2)) * (0.75 + 0.25 * Math.sin(x * 0.11 + 1.3) + 0.12 * Math.sin(x * 0.37));
+export const CIRCLE_C: V3 = [0, 0, -68];   // the glowing circle on the plain (y from groundY)
 export const groundY = (x: number, z: number) => {
   if (z > -46) return -1.2;                                         // seabed under the near water (never seen)
   const beach = lerp(-1.2, 1.4, sprog(z, -46, -62));                // the wet and dry beach
@@ -78,7 +79,7 @@ export const NOTCH: V3 = [0.06, 0.8, 2.58];
 
 // ---------- times of day ----------
 export type Tod = 'day' | 'backlit';
-export const todOf = (n: number): Tod => (n === 1 || n === 4 || n === 6 ? 'backlit' : 'day');  // dawn/dusk channel run: low sun, buoy lights read
+export const todOf = (_n: number): Tod => 'backlit';  // dusk storm light for the whole challenge  // dawn/dusk channel run: low sun, buoy lights read
 export type Pal = { sun: string; sunI: number; hemiTop: string; hemiBot: string; hemi: number; zen: string; hor: string; fog: string; elev: number; az: number; exp: number; fogNear: number; fogFar: number; cover: number; belly: string; cloud: string; amb: string; ambI: number; sea: string; seaFar: string };
 // az: angle of the direction TO the sun about y, from +z toward +x. Late morning, the sun high on the lens side and to the right,
 // so both towers are side-lit and the spiral reads (S1, S2, S3, S5, S6). S4 ("Without paint, they look identical.") is the
@@ -104,29 +105,26 @@ export const keeperPos = (): V3 => [TOWER_B[0] + Math.sin(KEEPER_ANG) * KEEPER_R
 type Key = { t: number; p: V3; l: V3; f: number; r?: number; cut?: boolean; fd?: number; ap?: number; near?: number };
 const K = (): Key[] => {
   const c = (n: number) => cutOf(n), end = (n: number) => cutOf(n + 1);
-  const B = (t: number, l: V3) => boatPt(t, l);
-  const lensOf = (ang: number, r: number, dy: number): V3 => [LENS[0] + Math.sin(ang) * r, LENS[1] + dy, LENS[2] + Math.cos(ang) * r];
   return [
-    // S1 the hook: low over the water behind the dory, both towers across the cape; the lens rises and pushes in
-    { t: c(1), p: [2.2, 1.6, 26], l: [1, 17, -96], f: 52, cut: true, ap: 6, fd: 70 },
-    { t: end(1), p: [3.0, 3.4, 20.5], l: [1.5, 19, -96], f: 48, ap: 6, fd: 70 },
-    // S2 "So why is one painted like a candy cane?": behind the stern, the sailor big in front, tower B over his shoulder
-    { t: c(2), p: B(c(2), [1.05, 1.2, 5.3]), l: B(c(2), [0.05, 1.5, -1.0]), f: 44, cut: true, ap: 12, fd: 3.9 },
-    { t: T.candy, p: B(T.candy, [0.95, 1.12, 4.85]), l: B(T.candy, [-0.15, 1.6, -1.0]), f: 42, ap: 12, fd: 3.5 },
-    { t: end(2), p: B(end(2), [0.85, 1.06, 4.5]), l: B(end(2), [-0.25, 1.7, -1.0]), f: 40, ap: 12, fd: 3.2 },
-    // S3 "at noon, a lamp is useless": round the lantern of tower B against the bright sky; the keeper polishing the glass
-    { t: c(3), p: lensOf(0.15, 9.5, 1.2), l: [LENS[0] + 1.0, LENS[1] - 0.6, LENS[2] + 1.6], f: 50, cut: true, ap: 10, fd: 8.6 },
-    { t: end(3), p: lensOf(0.62, 8.2, 0.4), l: [LENS[0] + 1.4, LENS[1] - 0.7, LENS[2] + 1.4], f: 48, ap: 10, fd: 7.6 },
-    // S4 "Without paint, they look identical." (tower B drawn bare): long lens from far out, the sun behind the towers: two dark shapes in the glare
-    { t: c(4), p: [-2.5, 2.4, 236], l: [0.5, 25, -98], f: 17.5, cut: true, ap: 6, fd: 330 },
-    { t: end(4), p: [-1.0, 2.8, 230], l: [0.5, 26, -98], f: 16, ap: 6, fd: 325 },
-    // S5 "So each one wears a pattern.": a fast swoop across the plain, past tower A to tower B, front-lit, the spiral huge
-    { t: c(5), p: [-26, 7, -58], l: [-15, 22, -94], f: 58, cut: true, ap: 8, fd: 38 },
-    { t: c(5) + 0.55, p: [-6, 11, -66], l: [12, 30, -102], f: 58, ap: 8, fd: 38 },
-    { t: end(5), p: [2, 13, -70], l: [16, 34, -102], f: 56, ap: 8, fd: 35 },
-    // S6 "One look, and a sailor knows exactly where he is.": behind the stern again; he grins and sculls for the striped tower
-    { t: c(6), p: B(c(6), [0.95, 1.3, 5.1]), l: B(c(6), [-0.3, 1.4, -0.5]), f: 44, cut: true, ap: 12, fd: 3.7 },
-    { t: DURATION, p: B(DURATION, [0.7, 1.2, 4.45]), l: B(DURATION, [-0.35, 1.55, -0.5]), f: 40, ap: 12, fd: 3.0 },
+    // S1 the rule: hero small in the circle foreground, the Storm Giant looming behind
+    { t: c(1), p: [4, 3.6, -50], l: [-1, 7, -88], f: 52, cut: true, ap: 8, fd: 30 },
+    { t: end(1), p: [2.5, 4.0, -54], l: [-1, 6, -84], f: 48, ap: 8, fd: 27 },
+    // S2 top-down on the glowing circle: ten heartbeats
+    { t: c(2), p: [0.6, 15, -55], l: [0, 2.6, -68], f: 46, cut: true, ap: 8, fd: 16 },
+    { t: end(2), p: [1.2, 13, -57], l: [0, 2.6, -68], f: 44, ap: 8, fd: 15 },
+    // S3 the stamp: ground-level, slight roll as the cliff cracks
+    { t: c(3), p: [-6, 2.4, -58], l: [0, 3.2, -70], f: 44, cut: true, ap: 10, fd: 14 },
+    { t: c(3) + 0.4, p: [-5.4, 2.2, -59], l: [0, 3.2, -70], f: 46, r: 0.045, ap: 10, fd: 14 },
+    { t: end(3), p: [-4.2, 2.6, -60], l: [0, 3.4, -70], f: 44, r: -0.03, ap: 10, fd: 13 },
+    // S4 the Giant looms down, baffled: close on his face
+    { t: c(4), p: [3, 13, -70], l: [1, 15, -92], f: 40, cut: true, ap: 12, fd: 24 },
+    { t: end(4), p: [2.2, 12.4, -73], l: [1, 14.6, -92], f: 42, ap: 12, fd: 22 },
+    // S5 the count: low close on Milo as the stone splits
+    { t: c(5), p: [1.8, 3.4, -60], l: [0, 3.8, -68], f: 42, cut: true, ap: 12, fd: 9 },
+    { t: end(5), p: [1.2, 3.6, -62], l: [0, 3.8, -68], f: 40, ap: 12, fd: 8 },
+    // S6 he steps free: hero walks toward camera, crater behind
+    { t: c(6), p: [2, 3.6, -54], l: [0, 4, -66], f: 44, cut: true, ap: 10, fd: 12 },
+    { t: DURATION, p: [1.2, 3.4, -58], l: [0, 3.8, -64], f: 42, ap: 10, fd: 10 },
   ];
 };
 let KEYS: Key[] | null = null;
@@ -152,9 +150,6 @@ export const camAt = (t: number) => {
   const gg = (f: (k: Key) => number) => herm(ks, t, f);
   const p: V3 = [gg((k) => k.p[0]), gg((k) => k.p[1]), gg((k) => k.p[2])];
   const l: V3 = [gg((k) => k.l[0]), gg((k) => k.l[1]), gg((k) => k.l[2])];
-  // the boat shots ride the swell with the boat (keys are sampled at their own times; this adds the in-between heave)
-  const n = shotNo(t);
-  if (n === 2 || n === 6) { const dy = boatAt(t).p[1] - herm(ks, t, (k) => boatAt(k.t).p[1]); p[1] += dy * 0.85; l[1] += dy; }
   const dist = Math.hypot(l[0] - p[0], l[1] - p[1], l[2] - p[2]);
   return { p, l, f: gg((k) => k.f), r: gg((k) => k.r ?? 0), ap: gg((k) => k.ap ?? 10), fd: gg((k) => k.fd ?? dist), near: ks[0].near ?? 0.05 };
 };

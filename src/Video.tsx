@@ -3,7 +3,7 @@ import { AbsoluteFill, Audio, staticFile, useCurrentFrame, delayRender, continue
 import { ThreeCanvas } from '@remotion/three';
 import { loadFont as loadInter } from '@remotion/google-fonts/Inter';
 import { Scene } from './Scene';
-import { FPS, camAt, clamp, shotStart } from './cues';
+import { FPS, camAt, clamp, shotStart, shotNo } from './cues';
 import words from './words.json';
 
 const inter = loadInter('normal', { weights: ['700', '900'] });
@@ -43,6 +43,38 @@ const SpeedLines: React.FC<{ t: number }> = ({ t }) => {
   return <svg width={1080} height={1920} style={{ position: 'absolute', opacity: o }}>{lines}</svg>;
 };
 
+
+// Big gold phrase cards in the style of the reference reel: the title card
+// opens the film, then one key line flashes at the top of each shot.
+const PHRASES: Record<number, string> = {
+  2: 'Stay in the circle.',
+  3: 'STAMP!',
+  4: '\u201cHow are you still standing?!\u201d',
+  5: 'ONE!',
+  6: 'MY FOOTSTEP.',
+};
+const BigLines: React.FC<{ t: number }> = ({ t }) => {
+  const n = shotNo(t);
+  const since = t - shotStart(t);
+  const serif = 'Georgia, "Times New Roman", serif';
+  if (n === 1 && since < 3.4) {
+    return (
+      <div style={{ position: 'absolute', left: 30, right: 30, top: 430, textAlign: 'center' }}>
+        <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 44, letterSpacing: 6, color: '#E8D9B0', textShadow: '0 3px 10px rgba(0,0,0,0.8)' }}>IN THIS TOWN</div>
+        <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 88, lineHeight: 1.12, color: '#F5D67B', WebkitTextStroke: '2px rgba(60,40,0,0.85)', paintOrder: 'stroke fill', textShadow: '0 5px 16px rgba(0,0,0,0.75)', marginTop: 8 }}>The Storm Giant\u2019s Circle</div>
+      </div>
+    );
+  }
+  const phrase = PHRASES[n];
+  if (!phrase || since > 2.0) return null;
+  const pop = Math.min(1, Math.max(0, since / 0.18));
+  return (
+    <div style={{ position: 'absolute', left: 40, right: 40, top: 560, textAlign: 'center', transform: `scale(${0.85 + 0.15 * pop})` }}>
+      <span style={{ fontFamily: serif, fontWeight: 700, fontSize: 92, lineHeight: 1.12, color: '#F5D67B', WebkitTextStroke: '2px rgba(60,40,0,0.85)', paintOrder: 'stroke fill', textShadow: '0 5px 16px rgba(0,0,0,0.75)' }}>{phrase}</span>
+    </div>
+  );
+};
+
 export const Video: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
@@ -60,6 +92,7 @@ export const Video: React.FC = () => {
         </ThreeCanvas>
       )}
       {!props.noCaptions && <Captions t={t} />}
+      {!props.noCaptions && <BigLines t={t} />}
       {!props.noAudio && <Audio src={staticFile('mix.wav')} />}
     </AbsoluteFill>
   );
