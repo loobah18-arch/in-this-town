@@ -43,8 +43,48 @@ jobs:
             words.json
           retention-days: 1
 
-  render:
+  stills:
+    # Fast self-check that runs without a human: render a few frames first.
+    # If the code is broken, this fails in minutes instead of after a full render.
     needs: voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice-and-words
+          path: vw/
+      - name: Use the voice-timed words
+        run: cp vw/words.json src/words.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install
+      - name: Render check stills (gates the full render)
+        env:
+          TOTAL: ${{ needs.voice.outputs.total_frames }}
+        run: |
+          mkdir -p out/stills
+          FLAGS='{"enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
+          for PCT in 5 28 48 68 88; do
+            F=$(( TOTAL * PCT / 100 ))
+            echo "still at frame $F"
+            npx remotion still src/index.ts Film "out/stills/still_${PCT}.png" \
+              --frame="$F" --gl=swangle --chromium-flags="$FLAGS" \
+              --props='{"noAudio":true}' --timeout=240000
+          done
+          ls -lh out/stills/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-stills
+          path: out/stills/
+          retention-days: 14
+
+
+  render:
+    needs: [voice, stills]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -123,6 +163,7 @@ jobs:
             -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 160k -shortest out/final.mp4
           ls -lh out/final.mp4
           ffprobe -v error -show_entries format=duration -of compact out/final.mp4
+          python3 tools/measure_video.py out/final.mp4 | tee measure.log
       - name: Upload final video
         uses: actions/upload-artifact@v4
         with:

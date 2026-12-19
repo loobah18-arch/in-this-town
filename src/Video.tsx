@@ -91,8 +91,7 @@ export const Video: React.FC = () => {
           <Scene t={t} frame={frame} />
         </ThreeCanvas>
       )}
-      {!props.noCaptions && <Captions t={t} />}
-      {!props.noCaptions && <BigLines t={t} />}
+      {!props.noCaptions && <BigLines t={t} />}  {/* phrase cards only, like the reference reel */}
       {!props.noAudio && <Audio src={staticFile('mix.wav')} />}
     </AbsoluteFill>
   );
