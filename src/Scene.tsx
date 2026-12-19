@@ -95,7 +95,7 @@ export const Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       <World t={t} cam={c.p} actors={actors} />
       {actors.map((a) => <Char key={a.id} a={a} cam={c.p} />)}
       {actors.map((a) => <Contact key={'c' + a.id} a={a} />)}
-      {audit ? <AuditPass frame={frame} /> : <LightPost fd={c.fd} ap={c.ap} bloom={tod === 'backlit' ? 0.4 : 0.16} expo={pal.exp}
+      {audit ? <AuditPass frame={frame} /> : <LightPost fd={c.fd} ap={c.ap} bloom={tod === 'backlit' ? 0.62 : 0.16} expo={pal.exp}
         probe={n === 3 ? [LENS[0] + 4, LENS[1], LENS[2] + 4] : undefined} pkey={n === 3 ? 'lantern' : undefined} metal={1.2} />}
     </>
   );

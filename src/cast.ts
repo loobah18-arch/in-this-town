@@ -3,7 +3,7 @@
 // giant is the keeper's body plan at giant scale, Milo the hero at small scale.
 import { CharSpec, FEET, PX } from './draw';
 import { HERO, GIANT } from './chars';
-import { T, V3, shotNo, clamp, lerp, prog, cutOf, at } from './cues';
+import { T, V3, shotNo, clamp, lerp, prog, cutOf, at, smooth } from './cues';
 
 export type Actor = { id: string; spec: CharSpec; pos: V3; facing: 1 | -1; roll?: number; s?: number; noShadow?: boolean; lie?: boolean; air?: boolean; ground?: boolean; pivot?: number; deck?: 'boat' | 'gallery' };
 
@@ -15,6 +15,10 @@ const MOOD: Record<string, F> = {
   grin: { eyes: 'arc', mouth: 'grin', brow: -0.3, headRot: -0.14, headDY: -3, look: 0 },
   smug: { eyes: 'half', mouth: 'smirk', brow: 0.25, headRot: -0.16, headDY: -2, look: 0.45 },
   bored: { eyes: 'line', mouth: 'line', brow: -0.1, headRot: 0.16, headDY: 3, look: 0 },
+  shock: { eyes: 'ring', mouth: 'o', brow: -0.15, headRot: 0.08, headDY: -4, look: 0 },
+  scared: { eyes: 'ring', mouth: 'open', brow: -0.55, headRot: 0.12, headDY: -6, look: 0 },
+  angry: { eyes: 'half', mouth: 'line', brow: 0.85, headRot: 0.04, headDY: 2, look: 0 },
+  speak: { eyes: 'half', mouth: 'open', brow: -0.25, headRot: 0.08, headDY: 0, look: 0 },
 };
 const face = (m: string, extra: F = {}): F => ({ ...MOOD[m], ...extra });
 const life = (t: number, ph: number, k = 1): F => ({ __life: true, headDY: k * 1.0 * Math.sin(t * 2.1 + ph) } as F);
@@ -54,81 +58,92 @@ export function castAt(t: number, _cam: V3): Actor[] {
   switch (n) {
     case 1: { // the rule: Milo in the circle, Giant looming behind (title card)
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'intent', { look: -0.4 }], [T.circle, 'intent', { look: -0.55, headRot: 0.14 }]]), life(t, 0.3)) });
+        beats(t, [[0, 'intent', { look: -0.45 }], [T.circle, 'deadpan', { look: 0.15, headRot: 0.08 }]]), life(t, 0.3)) });
       out.push(giant(mix(GIANT, beats(t, [[0, 'smug', { look: -0.3 }]]), { armL: 0.35, armR: 0.35 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 2: { // push-in on Milo as the rule lands
+    case 2: { // medium-close: the rule lands, Milo glances down at the ring
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'intent', { look: -0.5 }]]), life(t, 0.3)) });
+        beats(t, [[0, 'intent', { look: -0.45 }], [T.glow, 'deadpan', { look: 0.2, headRot: 0.1 }]]), life(t, 0.3)) });
       out.push(giant(mix(GIANT, beats(t, [[0, 'smug', { look: -0.4 }]]), { armL: 0.35, armR: 0.35 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 3: { // top-down: ten heartbeats in the glowing circle
+    case 3: { // Milo face close-up: stern warning lands
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'deadpan', { look: 0 }], [T.storm, 'intent', { look: -0.4 }]]), life(t, 0.3)) });
+        beats(t, [[0, 'intent', { look: -0.15, brow: 0.62 }]]), life(t, 0.3)) });
+      out.push(giant(mix(GIANT, beats(t, [[0, 'smug', { look: -0.5 }]]), { armL: 0.35, armR: 0.35 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 4: { // Milo front close, storm coming in
+    case 4: { // low angle: boots and the glowing ring
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'intent', { look: 0.3 }]]), { armL: 0.3, armR: 0.3 }, life(t, 0.3)) });
+        beats(t, [[0, 'deadpan', { look: -0.15 }]]), { armL: 0.3, armR: 0.3 }, life(t, 0.3)) });
+      out.push(giant(mix(GIANT, beats(t, [[0, 'smug', { look: -0.4 }]]), { armL: 0.35, armR: 0.35 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 5: { // the Giant raises his fist to stamp
-      const raise = act(t, T.storm + 6, 0.5, 0.25);
-      out.push(giant(mix(GIANT, beats(t, [[0, 'intent', { look: -0.4, brow: 0.6 }]]),
-        { armR: lerp(0.35, 2.5, raise), bendR: lerp(30, 18, raise), lean: 0.08 * raise }, life(t, 1.4, 0.6))));
+    case 5: { // Milo steps into the circle; the Giant's raised fist slams down on "stamps."
+      const step = prog(t, cutOf(5), cutOf(5) + 1.2);
+      const hx = lerp(-1.8, 0, ease(step));
+      const slam = smooth(clamp((t - (T.stamp - 0.12)) / 0.18));
+      out.push(giant(mix(GIANT,
+        beats(t, [[0, 'smug', { look: -0.4 }], [cutOf(5) + 0.3, 'angry', { look: -0.45 }]]),
+        { armR: lerp(2.45, 0.45, slam), bendR: lerp(16, 28, slam), armL: 0.45, lean: lerp(0.14, 0.32, slam) }, life(t, 1.4, 0.6))));
+      out.push({ id: id('hero'), pos: at(hx, -68), facing: 1, s: 0.85, spec: mix(HERO,
+        beats(t, [[0, 'intent', { look: 0.2 }], [T.stamp - 0.15, 'scared', { look: -0.3, headRot: 0.15 }]]),
+        step < 1 ? walk(t * 8) : (t > T.stamp - 0.15 ? { armL: 1.5, armR: 1.5, bodyY: -10, sq: -0.04 } : { armL: 0.3, armR: 0.3 }), life(t, 0.3)) });
+      break;
+    }
+    case 6: { // aftermath: Milo braces, Giant's fist down
+      out.push(giant(mix(GIANT, beats(t, [[0, 'puzzled', { look: -0.4 }]]), { armR: 0.9, bendR: 15, lean: 0.1 }, life(t, 1.4, 0.6))));
+      out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
+        beats(t, [[0, 'scared', { look: -0.2, headRot: 0.12 }]]),
+        { armL: 1.45, armR: 1.45, bodyY: -8, sq: -0.04 }, life(t, 0.3)) });
+      break;
+    }
+    case 7: { // the Giant looms down, baffled
+      out.push(giant(mix(GIANT,
+        beats(t, [[0, 'intent', { look: -0.45 }], [T.baffled, 'puzzled', { look: -0.45, mouth: 'o' }]]),
+        { lean: 0.26, armL: 0.55, armR: 0.55 }, life(t, 1.4, 0.6))));
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
         beats(t, [[0, 'intent', { look: -0.5 }]]), life(t, 0.3)) });
       break;
     }
-    case 6: { // impact: fist down, Milo braces as the rock splits
-      const hit = act(t, cutOf(6) + 0.15, 0.08, 0.3);
-      out.push(giant(mix(GIANT, beats(t, [[0, 'intent', { look: -0.5, brow: 0.6 }]]),
-        { armR: lerp(2.5, 0.9, hit), bendR: 15, lean: 0.12 * hit }, life(t, 1.4, 0.6))));
-      out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'puzzled', { look: -0.5, headRot: 0.25 }]]),
-        { armL: lerp(0.3, 1.2, hit), armR: lerp(0.3, 1.2, hit), bodyY: -8 * hit }, life(t, 0.3)) });
-      break;
-    }
-    case 7: { // the Giant looms down (medium)
-      out.push(giant(mix(GIANT, beats(t, [[0, 'intent', { look: -0.5 }]]),
-        { lean: 0.18, armL: 0.55, armR: 0.55 }, life(t, 1.4, 0.6))));
-      break;
-    }
-    case 8: { // his face, close: baffled on "standing"
+    case 8: { // his face, close: baffled and talking
       out.push(giant(mix(GIANT,
-        beats(t, [[0, 'intent', { look: -0.5 }], [T.standing, 'puzzled', { look: -0.6, headRot: 0.24 }]]),
+        beats(t, [[0, 'puzzled', { look: -0.45, mouth: 'o' }], [T.standing, 'puzzled', { look: -0.35, mouth: 'open', headRot: 0.2 }]]),
         { lean: 0.24, armL: 0.6, armR: 0.6 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 9: { // the count begins: Milo steady
+    case 9: { // close on Milo, bored; cut to the Giant counting
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'intent', { look: -0.4 }]]), { armL: 0.35, armR: 0.35 }, life(t, 0.3)) });
-      out.push(giant(mix(GIANT, beats(t, [[0, 'puzzled', { look: -0.5 }]]), { lean: 0.15, armL: 0.5, armR: 0.5 }, life(t, 1.4, 0.6))));
+        beats(t, [[0, 'deadpan', { look: 0, brow: -0.1 }], [T.counts, 'bored', { look: 0.15 }]]), life(t, 0.3)) });
+      out.push(giant(mix(GIANT, beats(t, [[0, 'speak', { look: -0.4, headRot: 0.06 }]]),
+        { lean: 0.16, armL: 0.5, armR: 0.5, headDY: 3 * Math.sin(t * 9) }, life(t, 1.4, 0.6))));
       break;
     }
-    case 10: { // 'One!' — fist up, stone splits under his feet
-      const pump = act(t, T.one, 0.3, 0.16);
+    case 10: { // 'One!' — the stone cracks under his boots; giant counts behind, then reacts
+      const pump = act(t, T.one, 0.25, 0.16);
+      out.push(giant(mix(GIANT,
+        beats(t, [[0, 'speak', { look: -0.4 }], [T.one, 'shock', { look: -0.45, mouth: 'o', headRot: 0.1 }]]),
+        { lean: 0.14, armL: 0.5, armR: lerp(0.5, 1.2, pump) }, life(t, 1.4, 0.6))));
       out.push({ id: id('hero'), pos: HERO_POS, facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'intent', { look: -0.4 }], [T.one, 'grin', { look: -0.3 }]]),
-        { armR: lerp(0.35, 2.5, pump), bendR: lerp(20, 25, pump), armL: 0.4 }, life(t, 0.3)) });
+        beats(t, [[0, 'intent', { look: -0.25 }], [T.one - 0.1, 'grin', { look: -0.15 }], [T.one + 0.9, 'deadpan', { look: 0.25 }]]),
+        { armR: lerp(0.35, 1.7, pump), bendR: lerp(20, 25, pump), armL: lerp(0.35, 1.0, pump) }, life(t, 0.3)) });
       break;
     }
-    case 11: { // he steps free, walking out of the circle toward camera
-      out.push({ id: id('hero'), pos: at(lerp(0, 0.5, u), lerp(-68, -64, u)), facing: 1, s: 0.85, spec: mix(HERO,
-        beats(t, [[0, 'intent', { look: 0.2 }], [T.footstep - 2, 'grin', { look: 0.1 }]]),
-        u > 0.05 ? walk(t * 7) : { armL: 0.3, armR: 0.3 }, life(t, 0.3)) });
-      out.push(giant(mix(GIANT, beats(t, [[0, 'puzzled', { look: -0.5 }]]), { lean: 0.1, armL: 0.6, armR: 0.6 }, life(t, 1.4, 0.6))));
+    case 11: { // he walks out of the circle toward camera
+      out.push({ id: id('hero'), pos: at(lerp(0, 0.28, u), lerp(-68, -66.3, u)), facing: 1, s: 0.85, spec: mix(HERO,
+        beats(t, [[0, 'intent', { look: 0.2 }], [cutOf(11) + 0.7, 'grin', { look: 0.1 }]]),
+        u > 0.03 ? walk(t * 7.5) : { armL: 0.3, armR: 0.3 }, life(t, 0.3)) });
+      out.push(giant(mix(GIANT, beats(t, [[0, 'puzzled', { look: -0.45 }]]), { lean: 0.14, armL: 0.6, armR: 0.6 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 12: { // pullback: crater booms, Giant recoils
-      const boom = act(t, T.footstep - 1.2, 0.15, 0.35);
+    case 12: { // pullback: crater booms on "booms", Giant recoils
+      const boom = act(t, T.booms, 0.15, 0.35);
       out.push({ id: id('hero'), pos: at(0.6, -63.2), facing: 1, s: 0.85, spec: mix(HERO,
         beats(t, [[0, 'grin', { look: 0.1 }]]), { armR: 0.5, armL: 0.5 }, life(t, 0.3)) });
       out.push(giant(mix(GIANT,
-        beats(t, [[0, 'puzzled', { look: -0.6, headRot: 0.3 }]]),
-        { lean: -0.18 * boom, armL: lerp(0.5, 1.5, boom), armR: lerp(0.5, 1.5, boom) }, life(t, 1.4, 0.6))));
+        beats(t, [[0, 'puzzled', { look: -0.5, headRot: 0.1 }], [T.booms, 'shock', { look: -0.5, headRot: 0.26 }]]),
+        { lean: -0.18 * boom, armL: lerp(0.5, 1.5, boom), armR: lerp(0.5, 1.4, boom) }, life(t, 1.4, 0.6))));
       break;
     }
   }

@@ -50,3 +50,34 @@ hero cropped at frame edge in stamp wide shot, giant legs thin in close-up.
 Fixes: rapid punch-in camera cuts inside every shot (23 cut keys, ~0.65/s);
 two-pass loudness with peak limiter (tested locally: -14.08 LUFS, TP -1.0);
 hero re-framed into shot 5; giant in long greatcoat; hero boots.
+
+## Round 3 — stick-man in the reels' visual language (branch feature/giant-reel-loop)
+
+Measured on the three attached reels (Aura 6 ocean 35.8s, Aura 2 giants 40.1s,
+Aura circle 33.5s): 1080x1920 30fps, all -14.1 LUFS (TP -1.5 to -2.4, LRA 2.4-3.5),
+cuts 0.40 / 0.47 / 1.14 per s but burst-y (wide holds 2-7s, then 0.3-0.8s bursts),
+white serif text with thick black outline built as fragments across shots, night/dusk
+high-contrast lighting with glowing eyes and emissive magic circle, close-up-heavy
+framing (faces filling 60-80% of frame), multiple expression/reaction states.
+Differences left (accepted for stick-man): 3D materials, crowds, manga-panel ending.
+
+Fixes this round (stick-man characters kept):
+1. Script rewritten in our own words (66 words, still "stamps" / "booms" beats for make_bed).
+2. Text restyled: Playfair Display white serif, thick black stroke, CAPS emphasis,
+   fragment lines mid-lower frame, ornamented title card; gold cards removed.
+3. Dusk/night palette: deep indigo sky, ember horizon, warm lantern key, stars,
+   glowing ring (boosted emissive + ground light pool) and a point light on the ring
+   that lights faces and casts rim light on every shot.
+4. Giant's eyes glow amber (new eyeGlow face layer); new face states shock/scared/angry/speak.
+5. Camera rebuilt close-up heavy: hero face fills ~90-100% of frame width in S3/S6b/S9a/S10b
+   (50-57% of height), giant close-ups fill 61-68% height / 109-119% width (S8/S9b),
+   0.2 s bursts go tighter still (S5b giant 72% / S5c Milo 63%); medium wides keep hero
+   ~28-48% height and giant ~50-60%; low-angle giant (S7), boots/ring low shot (S4),
+   pullback ending (S12).
+6. Burst cuts at the stamp (giant face -> Milo's eyes -> giant arm -> impact wide with
+   roll shake) and at "One!" (full body -> grin close-up -> boots/crack -> reaction wide);
+   21 camera segments = 20 cuts over ~33-35 s (0.58-0.6 cuts/s, burst-weighted).
+7. Voice speeds lowered to 1.02-1.10 to keep the shorter script in the 33-36 s window.
+
+Stills gate in render.yml now samples 4/13/21/30/42/63/75/83/93% so one frame lands in
+each key beat (title, close-ups, stamp burst, giant close-up, boots, walk-out, ending).

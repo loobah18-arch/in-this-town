@@ -20,7 +20,7 @@ from kokoro import KPipeline
 SR = 24000
 VOICE = "am_adam"
 # speaking speed per script line (shot): faster in the rush, slower at the end
-SPEEDS = [1.14, 1.10, 1.22, 1.14, 1.20, 1.10]  # faster, reel-like pace for this 6-line script
+SPEEDS = [1.02, 1.04, 1.10, 1.06, 1.10, 1.02]  # measured reel pacing: Aura 2/6 are ~0.4 cuts/s; keep lines unhurried
 DEFAULT_SPEED = 0.97
 # pause after each LINE index (shots): the punch/fires beats get room to land
 LINE_PAUSES = {2: 0.35, 3: 0.5, 4: 0.4}

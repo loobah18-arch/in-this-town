@@ -48,7 +48,7 @@ jobs:
     # If the code is broken, this fails in minutes instead of after a full render.
     needs: voice
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p out/stills
           FLAGS='{"enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
-          for PCT in 5 28 48 68 88; do
+          for PCT in 4 13 21 30 42 63 75 83 93; do
             F=$(( TOTAL * PCT / 100 ))
             echo "still at frame $F"
             npx remotion still src/index.ts Film "out/stills/still_${PCT}.png" \

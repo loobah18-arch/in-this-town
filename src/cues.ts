@@ -11,10 +11,11 @@ export const DURATION = Math.round((e(WD.length - 1) + 0.6) * FPS) / FPS;   // t
 
 // word anchors (index into words.json)
 export const T = {
-  circle: s(15), storm: s(26), standing: s(50), one: s(58), footstep: s(78),
+  glow: s(11), circle: s(12), storm: s(28), stamp: s(29), baffled: s(39), standing: s(40),
+  counts: s(45), one: s(47), booms: s(61), footstep: s(65),
 };
 // first word of each shot
-const SHOT_WORDS = [0, 8, 16, 20, 29, 35, 41, 46, 51, 58, 65, 72];
+const SHOT_WORDS = [0, 6, 13, 17, 23, 30, 35, 40, 44, 47, 54, 58];
 
 // ---------- maths ----------
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -86,7 +87,7 @@ export type Pal = { sun: string; sunI: number; hemiTop: string; hemiBot: string;
 // counterfactual: tower B is shown unpainted, the sun behind both, two matching shapes in the sea haze.
 const PALS: Record<Tod, Pal> = {
   day: { sun: '#FFF0D2', sunI: 3.1, hemiTop: '#8C9CFF', hemiBot: '#6A5A8C', hemi: 1.05, zen: '#2E62C2', hor: '#D8E6F0', fog: '#C4D4E0', elev: 0.78, az: 1.05, exp: 1.85, fogNear: 60, fogFar: 520, cover: 0.32, belly: '#C8CCDC', cloud: '#F6F4F0', amb: '#DCDCFF', ambI: 0.5, sea: '#1E6E8E', seaFar: '#6FA4BE' },
-  backlit: { sun: '#FFE6B8', sunI: 3.0, hemiTop: '#6A74C8', hemiBot: '#3A3058', hemi: 0.55, zen: '#3A5AA8', hor: '#F0D8B4', fog: '#A8A0A8', elev: 0.16, az: Math.PI - 0.1, exp: 1.3, fogNear: 60, fogFar: 640, cover: 0.25, belly: '#D8C8B4', cloud: '#F8E8D0', amb: '#FFE2B8', ambI: 0.4, sea: '#2A5A78', seaFar: '#C8C4B8' },
+  backlit: { sun: '#FFB068', sunI: 2.2, hemiTop: '#4A58B0', hemiBot: '#2A2038', hemi: 0.42, zen: '#141B48', hor: '#E07840', fog: '#3A2A48', elev: 0.10, az: Math.PI - 0.25, exp: 1.35, fogNear: 55, fogFar: 580, cover: 0.28, belly: '#7A4A58', cloud: '#C87858', amb: '#FFB878', ambI: 0.32, sea: '#16223C', seaFar: '#7A4650' },
 };
 export const palette = (t: number): Pal => PALS[todOf(shotNo(t))];
 export const sunDir = (t: number): V3 => { const p = palette(t); return [Math.sin(p.az) * Math.cos(p.elev), Math.sin(p.elev), Math.cos(p.az) * Math.cos(p.elev)]; };
@@ -103,57 +104,70 @@ export const keeperPos = (): V3 => [TOWER_B[0] + Math.sin(KEEPER_ANG) * KEEPER_R
 // Keys per shot (cut: true opens a shot). Monotone Hermite through a shot's keys. f = vertical fov (deg), ap = depth-of-field
 // aperture (px of blur), fd = focus distance (defaults to the look point). Positions near the boat follow it (B()).
 type Key = { t: number; p: V3; l: V3; f: number; r?: number; cut?: boolean; fd?: number; ap?: number; near?: number };
+// Camera: 12 shots, close-up heavy, with short burst cuts at the stamp and the "One!".
+// Each segment is a cut (start key) followed by a slow move to its end; Hermite eases it.
+// Hero head centre is at ground + 1.60*s (4.01 at s=0.85); giant head centre ground + 1.60*5.2 (10.97),
+// head radii 0.31 and 1.89 world units. All look points below are built from those numbers.
+type Seg = { a: number; b: number; p: [V3, V3]; l: [V3, V3]; f: [number, number]; ap?: number; fd?: [number, number] };
 const K = (): Key[] => {
-  const c = (n: number) => cutOf(n), end = (n: number) => cutOf(n + 1);
-  return [
-    { t: c(1), p: [4, 4.2, -48], l: [-1, 6, -86], f: 52, cut: true, ap: 8, fd: 28 },
-    { t: s(4), p: [3.25, 4.3, -50.0], l: [-1.0, 5.75, -84.0], f: 50, ap: 8, fd: 28 },
-    { t: s(4), p: [1.64, 4.85, -62.92], l: [-1.0, 5.75, -84.0], f: 44, cut: true, ap: 8, fd: 18 },
-    { t: end(1), p: [2.5, 4.4, -52], l: [-1, 5.5, -82], f: 48, ap: 8, fd: 28 },
-    { t: c(2), p: [1.5, 3.4, -58], l: [0, 3.8, -68], f: 44, cut: true, ap: 12, fd: 11 },
-    { t: s(12), p: [1.35, 3.4, -59.5], l: [0.0, 3.8, -68.0], f: 43, ap: 12, fd: 11 },
-    { t: s(12), p: [0.84, 3.55, -62.73], l: [0.0, 3.8, -68.0], f: 37, cut: true, ap: 12, fd: 7 },
-    { t: end(2), p: [1.2, 3.4, -61], l: [0, 3.8, -68], f: 42, ap: 12, fd: 11 },
-    { t: c(3), p: [0.6, 15, -55], l: [0, 2.6, -68], f: 46, cut: true, ap: 8, fd: 16 },
-    { t: s(18), p: [0.9, 14.0, -56.0], l: [0.0, 2.6, -68.0], f: 45, ap: 8, fd: 16 },
-    { t: s(18), p: [0.56, 9.67, -60.56], l: [0.0, 2.6, -68.0], f: 39, cut: true, ap: 8, fd: 10 },
-    { t: end(3), p: [1.2, 13, -57], l: [0, 2.6, -68], f: 44, ap: 8, fd: 16 },
-    { t: c(4), p: [2.2, 3.6, -60], l: [0, 3.8, -68], f: 38, cut: true, ap: 12, fd: 9 },
-    { t: s(24), p: [2.0, 3.6, -61.0], l: [0.0, 3.8, -68.0], f: 37, ap: 12, fd: 9 },
-    { t: s(24), p: [1.24, 3.68, -63.66], l: [0.0, 3.8, -68.0], f: 31, cut: true, ap: 12, fd: 6 },
-    { t: end(4), p: [1.8, 3.6, -62], l: [0, 3.8, -68], f: 36, ap: 12, fd: 9 },
-    { t: c(5), p: [-5, 3.2, -54], l: [0, 4, -76], f: 48, cut: true, ap: 8, fd: 24 },
-    { t: s(32), p: [-4.5, 3.4, -55.0], l: [0.0, 4.0, -75.0], f: 46, ap: 8, fd: 24 },
-    { t: s(32), p: [-2.79, 3.63, -62.6], l: [0.0, 4.0, -75.0], f: 40, cut: true, ap: 8, fd: 16 },
-    { t: end(5), p: [-4, 3.6, -56], l: [0, 4, -74], f: 44, ap: 8, fd: 24 },
-    { t: c(6), p: [-2.5, 1.7, -60], l: [0, 2.8, -68], f: 50, cut: true, ap: 10, fd: 9 },
-    { t: c(6) + 0.3, p: [-1.4, 2.23, -63.66], l: [0.0, 2.85, -68.0], f: 49, r: 0.09, ap: 10, fd: 6 },
-    { t: end(6), p: [-2, 2.0, -62], l: [0, 2.9, -68], f: 48, r: -0.05, ap: 10, fd: 9 },
-    { t: c(7), p: [5, 6, -66], l: [1, 10, -90], f: 44, cut: true, ap: 10, fd: 24 },
-    { t: s(43), p: [4.5, 6.0, -67.5], l: [1.0, 10.0, -90.0], f: 43, ap: 10, fd: 24 },
-    { t: s(43), p: [3.17, 7.52, -76.05], l: [1.0, 10.0, -90.0], f: 37, cut: true, ap: 10, fd: 16 },
-    { t: end(7), p: [4, 6, -69], l: [1, 10, -90], f: 42, ap: 10, fd: 24 },
-    { t: c(8), p: [3, 13, -72], l: [1, 15, -92], f: 38, cut: true, ap: 12, fd: 22 },
-    { t: s(48), p: [2.7, 12.8, -73.5], l: [1.0, 14.8, -92.0], f: 39, ap: 12, fd: 22 },
-    { t: s(48), p: [2.05, 13.56, -80.53], l: [1.0, 14.8, -92.0], f: 33, cut: true, ap: 12, fd: 14 },
-    { t: end(8), p: [2.4, 12.6, -75], l: [1, 14.6, -92], f: 40, ap: 12, fd: 22 },
-    { t: c(9), p: [1.8, 3.4, -60], l: [0, 3.8, -68], f: 42, cut: true, ap: 12, fd: 9 },
-    { t: s(54), p: [1.6, 3.45, -61.0], l: [0.0, 3.8, -68.0], f: 41, ap: 12, fd: 9 },
-    { t: s(54), p: [0.99, 3.58, -63.66], l: [0.0, 3.8, -68.0], f: 35, cut: true, ap: 12, fd: 6 },
-    { t: end(9), p: [1.4, 3.5, -62], l: [0, 3.8, -68], f: 40, ap: 12, fd: 9 },
-    { t: c(10), p: [-3, 1.9, -61], l: [0, 2.9, -68], f: 50, cut: true, ap: 10, fd: 9 },
-    { t: s(61), p: [-2.6, 2.0, -62.0], l: [0.0, 2.95, -68.0], f: 49, ap: 10, fd: 9 },
-    { t: s(61), p: [-1.61, 2.36, -64.28], l: [0.0, 2.95, -68.0], f: 43, cut: true, ap: 10, fd: 6 },
-    { t: end(10), p: [-2.2, 2.1, -63], l: [0, 3, -68], f: 48, ap: 10, fd: 9 },
-    { t: c(11), p: [2, 3.6, -54], l: [0, 4, -66], f: 44, cut: true, ap: 10, fd: 12 },
-    { t: s(68), p: [1.8, 3.55, -55.5], l: [0.0, 3.9, -65.5], f: 43, ap: 10, fd: 12 },
-    { t: s(68), p: [1.12, 3.68, -59.3], l: [0.0, 3.9, -65.5], f: 37, cut: true, ap: 10, fd: 8 },
-    { t: end(11), p: [1.6, 3.5, -57], l: [0, 3.8, -65], f: 42, ap: 10, fd: 12 },
-    { t: c(12), p: [6, 7, -44], l: [0, 5, -80], f: 50, cut: true, ap: 8, fd: 36 },
-    { t: s(75), p: [5.0, 6.5, -46.0], l: [0.0, 5.0, -79.0], f: 49, ap: 8, fd: 36 },
-    { t: s(75), p: [3.1, 5.93, -58.54], l: [0.0, 5.0, -79.0], f: 43, cut: true, ap: 8, fd: 23 },
-    { t: DURATION, p: [4, 6, -48], l: [0, 5, -78], f: 48, ap: 8, fd: 36 },
+  const ts = T.stamp, tone = T.one;
+  const c = (n: number) => cutOf(n), end = (n: number) => cutOf(n + 1), mid = (n: number, u: number) => lerp(c(n), end(n), u);
+  const S = (a: number, b: number, p0: V3, p1: V3, l0: V3, l1: V3, f0: number, f1: number, ap = 8, fd?: [number, number]): Seg =>
+    ({ a, b, p: [p0, p1], l: [l0, l1], f: [f0, f1], ap, fd });
+  const segs: Seg[] = [
+    // S1 title: both figures and the glowing ring; slow drift in (title text top)
+    S(c(1), end(1), [0.9, 4.15, -61.3], [0.7, 4.05, -62.4], [0.35, 5.75, -82], [0.35, 5.9, -83], 46, 44, 8, [12, 16]),
+    // S2 hero medium-close ("one RULE:"), slow push
+    S(c(2), end(2), [0.48, 3.98, -65.55], [0.36, 3.94, -65.95], [0, 3.9, -68], [0, 3.88, -68], 41, 39, 14, [2.45, 2.05]),
+    // S3 hero face close-up ("Stay OUT, little Milo.")
+    S(c(3), end(3), [0.14, 3.99, -66.1], [0.09, 3.96, -66.38], [0, 3.89, -68], [0, 3.88, -68], 36, 35, 18, [1.9, 1.62]),
+    // S4 low angle: Milo, boots and the glowing ring ("Not one TOE inside.")
+    S(c(4), end(4), [0.55, 2.98, -64.4], [0.4, 2.96, -64.9], [0, 3.0, -67.2], [0, 3.02, -67.15], 43, 41, 10, [3.4, 3.1]),
+    // S5a Milo steps in (low wide, giant looming behind)
+    S(c(5), ts - 0.5, [0.1, 3.3, -60.4], [0.25, 3.3, -60.95], [-0.5, 4.3, -72], [0.0, 4.35, -72], 52, 48, 10, [7, 8]),
+    // S5b burst: giant's face, eyes glowing (extreme close)
+    S(ts - 0.5, ts - 0.28, [2.28, 10.9, -80.35], [2.24, 10.86, -80.55], [2, 10.74, -88], [2, 10.72, -88], 38, 38, 16, [7.7, 7.5]),
+    // S5c burst: Milo's eyes
+    S(ts - 0.28, ts - 0.12, [0.16, 4.02, -66.37], [0.13, 4.01, -66.44], [0, 4.0, -68], [0, 3.99, -68], 35, 35, 18, [1.63, 1.56]),
+    // S5d burst: the giant's arm comes down, low angle
+    S(ts - 0.12, ts + 0.06, [3.6, 3.35, -76.2], [3.4, 3.45, -76.6], [2.0, 6.6, -86], [2.0, 6.8, -86], 44, 44, 10, [11.5, 11.0]),
+    // S5e impact wide (camera shake comes from camAt on T.stamp)
+    S(ts + 0.06, end(5), [0.85, 3.5, -60.9], [0.8, 3.6, -61.4], [0.45, 4.8, -75], [0.45, 4.9, -75], 44, 43, 10, [6.5, 8]),
+    // S6a aftermath wide: rocks leap, cliff splits ("The cliff SPLITS.")
+    S(c(6), c(6) + 0.9, [-0.55, 3.65, -60.4], [-0.75, 3.7, -61.0], [0.35, 5.0, -77], [0.35, 5.05, -77], 45, 45, 10, [7, 9]),
+    // S6b Milo bracing (close, "Rocks LEAP.")
+    S(c(6) + 0.9, end(6), [0.16, 3.98, -66.12], [0.11, 3.96, -66.3], [0, 3.89, -68], [0, 3.88, -68], 36, 35.5, 18, [1.88, 1.7]),
+    // S7 giant leans down (medium, low angle)
+    S(c(7), end(7), [2.9, 4.3, -78.3], [2.5, 4.7, -79.8], [1.9, 9.6, -88], [1.9, 10.0, -88], 46, 44, 12, [8.5, 8.2]),
+    // S8 giant face close-up ("STILL THERE? little keeper?")
+    S(c(8), end(8), [2.24, 10.8, -78.8], [2.18, 10.68, -79.6], [2, 10.45, -88], [2, 10.42, -88], 37, 36.8, 16, [9.3, 8.5]),
+    // S9a Milo close-up, bored
+    S(c(9), mid(9, 0.6), [0.14, 3.98, -66.15], [0.1, 3.96, -66.35], [0, 3.89, -68], [0, 3.88, -68], 36, 35.5, 18, [1.85, 1.68]),
+    // S9b cut to the giant counting
+    S(mid(9, 0.6), end(9), [2.25, 10.75, -79.2], [2.2, 10.62, -79.9], [2, 10.45, -88], [2, 10.4, -88], 39, 39, 16, [8.8, 8.1]),
+    // S10a Milo full body in the circle ("ONE!")
+    S(c(10), tone + 0.35, [0.85, 3.25, -64.7], [0.72, 3.3, -65.0], [0, 3.7, -68], [0, 3.72, -68], 42, 41, 10, [3.2, 3.0]),
+    // S10b burst: Milo grinning
+    S(tone + 0.35, tone + 0.65, [0.15, 3.99, -66.15], [0.1, 3.97, -66.35], [0, 3.9, -68], [0, 3.88, -68], 36, 35.5, 18, [1.88, 1.7]),
+    // S10c burst: low shot of the stone cracking under his boots
+    S(tone + 0.65, mid(10, 0.62), [1.0, 3.0, -65.0], [0.8, 2.97, -65.3], [0, 2.85, -67.4], [0, 2.8, -67.35], 43, 42, 12, [2.95, 2.8]),
+    // S10d reaction: Milo and the giant behind ("under Milo's boots.")
+    S(mid(10, 0.62), end(10), [0.55, 3.45, -62.5], [0.5, 3.58, -63.0], [0.25, 4.6, -75], [0.25, 4.65, -75], 45, 43, 10, [5.6, 5.0]),
+    // S11 Milo walks out toward camera, giant behind
+    S(c(11), end(11), [0.85, 3.4, -61.6], [0.78, 3.42, -61.9], [0.32, 4.0, -66.3], [0.38, 4.1, -66.2], 43, 42, 12, [5.5, 4.4]),
+    // S12 pullback: crater booms, giant recoils (shake from camAt on T.booms)
+    S(c(12), DURATION, [1.15, 3.85, -58.9], [1.75, 4.55, -56.2], [0.45, 4.9, -72], [0.6, 5.4, -74.5], 44, 46, 10, [5, 8]),
   ];
+  const out: Key[] = [];
+  for (const g of segs) {
+    const v = (a: V3, b: V3, u: number): V3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+    const mk = (t: number, u: number, cut: boolean): Key => ({
+      t, p: v(g.p[0], g.p[1], u), l: v(g.l[0], g.l[1], u), f: lerp(g.f[0], g.f[1], u), ap: g.ap,
+      fd: g.fd ? lerp(g.fd[0], g.fd[1], u) : undefined, cut,
+    });
+    out.push(mk(g.a, 0, true), mk(g.b, 1, false));
+  }
+  return out;
 };
 let KEYS: Key[] | null = null;
 const keys = () => (KEYS ??= K());
@@ -179,5 +193,6 @@ export const camAt = (t: number) => {
   const p: V3 = [gg((k) => k.p[0]), gg((k) => k.p[1]), gg((k) => k.p[2])];
   const l: V3 = [gg((k) => k.l[0]), gg((k) => k.l[1]), gg((k) => k.l[2])];
   const dist = Math.hypot(l[0] - p[0], l[1] - p[1], l[2] - p[2]);
-  return { p, l, f: gg((k) => k.f), r: gg((k) => k.r ?? 0), ap: gg((k) => k.ap ?? 10), fd: gg((k) => k.fd ?? dist), near: ks[0].near ?? 0.05 };
+  const shake = (a: number, amp: number) => { const d = t - a; return d < 0 || d > 0.7 ? 0 : amp * Math.exp(-d * 8) * Math.sin(d * 58); };
+  return { p, l, f: gg((k) => k.f), r: gg((k) => k.r ?? 0) + shake(T.stamp, 0.055) + shake(T.booms, 0.05), ap: gg((k) => k.ap ?? 10), fd: gg((k) => k.fd ?? dist), near: ks[0].near ?? 0.05 };
 };

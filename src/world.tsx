@@ -3,7 +3,7 @@
 // forest, the sea to the horizon) and the sky (clouds and the sun). Everything is a function of t.
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { V3, palette, sunDir, shotNo, shotStart, swell, groundY, TOWER_A, TOWER_B, PLAIN_Y, LENS, rnd } from './cues';
+import { V3, palette, sunDir, shotNo, cutOf, swell, groundY, TOWER_A, TOWER_B, PLAIN_Y, LENS, rnd } from './cues';
 import { Actor } from './cast';
 import { skyMaterial, makeGrass, rng, fbm2 } from './nature';
 import { Tower, House, Fence } from './lighthouse';
@@ -189,7 +189,9 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
   const n = shotNo(t);
   const y = groundY(0, -68);
   const pulse = 1 + 0.03 * Math.sin(t * 3.1);
-  const bright = n >= 9 ? '#FFF3C4' : '#FFE9A8';
+  const ringM = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
+  ringM.color.set(n >= 9 ? '#FFF4C8' : '#FFE8A0').multiplyScalar(3.4);
+  const poolM = useMemo(() => new THREE.MeshBasicMaterial({ map: glowTex(), color: '#FFA63A', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
   const rocks = useMemo(() => Array.from({ length: 16 }, (_, i) => {
     const a = rnd(i * 7.3) * Math.PI * 2, r = 2.6 + rnd(i * 3.1) * 4.5;
     return { x: Math.cos(a) * r, z: -68 + Math.sin(a) * r * 0.8, s: 0.35 + rnd(i * 5.7) * 0.8, ry: rnd(i * 9.3) * 3 };
@@ -203,13 +205,17 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
           <circleGeometry args={[2.5, 28]} />
         </mesh>
       )}
+      <mesh position={[0, y + 0.05, -68]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+        <planeGeometry args={[10, 10]} />
+        <primitive object={poolM} attach="material" />
+      </mesh>
       <mesh position={[0, y + 0.09, -68]} rotation={[Math.PI / 2, 0, 0]} scale={pulse}>
         <torusGeometry args={[1.55, 0.055, 8, 48]} />
-        <meshBasicMaterial color={bright} toneMapped={false} />
+        <primitive object={ringM} attach="material" />
       </mesh>
       {n >= 5 && rocks.map((r, i) => {
         // rocks leap on the stamp (shot 6): a short arc up, a spin, then they land and stay
-        const p = n === 6 ? Math.min(1, Math.max(0, (t - shotStart(t)) / 0.55)) : 1;
+        const p = n === 6 ? Math.min(1, Math.max(0, (t - cutOf(6)) / 0.55)) : 1;
         const arc = n === 6 ? Math.sin(p * Math.PI) * (0.35 + r.s * 0.55) : 0;
         const spin = (rnd(i * 13.7) - 0.5) * 2.4 * p * (1 - p) * 4;
         return (
@@ -231,14 +237,35 @@ const Gulls: React.FC<{ t: number; cam: V3; list: [number, number, number, numbe
   </group>
 );
 
-// the practical lights (pos, colour, intensity): the lamp in tower B is lit low by day (the keeper's check), only in S3
-export const fxLights = (t: number): { pos: V3; col: string; i: number }[] => (shotNo(t) === 3 ? [{ pos: LENS, col: '#FFCF8A', i: 6 }] : []);
+// dusk stars: small points on the upper sky dome, following the camera
+const Stars: React.FC<{ cam: V3 }> = ({ cam }) => {
+  const geo = useMemo(() => {
+    const r = rng(41), n = 260, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const az = r() * Math.PI * 2, el = 0.06 + r() * 0.95, rr = 1800;
+      pos[i * 3] = Math.cos(az) * Math.cos(el) * rr; pos[i * 3 + 1] = Math.sin(el) * rr; pos[i * 3 + 2] = Math.sin(az) * Math.cos(el) * rr;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); return g;
+  }, []);
+  const mat = useMemo(() => new THREE.PointsMaterial({ color: '#FFF1D0', size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false, fog: false, toneMapped: false }), []);
+  return <points geometry={geo} material={mat} position={[cam[0], 0, cam[2]]} renderOrder={-8} frustumCulled={false} />;
+};
+
+// the practical lights (pos, colour, intensity): the glowing circle on the ground in every shot, plus the lantern in S3
+export const fxLights = (t: number): { pos: V3; col: string; i: number }[] => {
+  const y = groundY(0, -68);
+  const pulse = 0.86 + 0.14 * Math.sin(t * 3.1);
+  const ls: { pos: V3; col: string; i: number }[] = [{ pos: [0, y + 0.35, -66.7], col: '#FFB04E', i: 15 * pulse }];
+  if (shotNo(t) === 3) ls.push({ pos: LENS, col: '#FFCF8A', i: 6 });
+  return ls;
+};
 
 export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, cam, actors }) => {
   const n = shotNo(t);
   return (
     <group>
       <Sky t={t} cam={cam} />
+      <Stars cam={cam} />
       <SunGlow t={t} cam={cam} />
       <Sea t={t} cam={cam} />
       <Land />

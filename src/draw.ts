@@ -24,7 +24,7 @@ export type CharSpec = {
   coat: string; trousers: string; accent: string; hat?: Hat; hatCol?: string;
   beard?: string; specs?: boolean; chops?: boolean; mustache?: boolean;
   eyes: Eyes; mouth: Mouth; brow: number; look?: number;
-  tint?: string; sweat?: boolean; steam?: boolean; ears?: boolean;
+  tint?: string; sweat?: boolean; steam?: boolean; ears?: boolean; eyeGlow?: boolean;
   armL: number; armR: number; legL: number; legR: number;
   propR?: Prop; propL?: Prop; pack?: string; scarf?: string; blanket?: string; starry?: boolean; chewPh?: number;
   // Albert's kit: the cloud of hair, white brows, walrus mustache, nose, eye bags, tweed jacket, sandals
@@ -1412,6 +1412,22 @@ function drawFace(g: CanvasRenderingContext2D, s: CharSpec, hx: number, hy: numb
   }
   g.lineWidth = 6; g.fillStyle = LINE; g.strokeStyle = LINE;
   for (const x of ex) {
+    if (s.eyeGlow) { // glowing amber eyes (the Storm Giant): halo + warm orb, sized by the face's eye state
+      if (s.eyes === 'line' || s.eyes === 'shut') { // blink / narrow: a closed seam with a warm smoulder
+        g.fillStyle = 'rgba(255,160,60,0.35)'; g.beginPath(); g.arc(x, ey, 22, 0, 7); g.fill();
+        g.strokeStyle = LINE; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 14, ey); g.lineTo(x + 14, ey); g.stroke(); g.lineCap = 'butt';
+        g.fillStyle = LINE; g.strokeStyle = LINE; g.lineWidth = 6; continue;
+      }
+      const rr = s.eyes === 'ring' ? 19.5 : s.eyes === 'half' ? 15 : 13;
+      const cg = g.createRadialGradient(x, ey, 1, x, ey, rr * 2.7);
+      cg.addColorStop(0, 'rgba(255,228,140,0.95)'); cg.addColorStop(0.5, 'rgba(255,150,40,0.5)'); cg.addColorStop(1, 'rgba(255,100,10,0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(x, ey, rr * 2.7, 0, 7); g.fill();
+      g.fillStyle = '#FFD35C'; g.strokeStyle = LINE; g.lineWidth = 4.5; g.beginPath(); g.arc(x, ey, rr, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = LINE; g.beginPath(); g.arc(x + lk * 0.6, ey, rr * 0.34, 0, 7); g.fill();
+      g.fillStyle = '#FFF4C2'; g.beginPath(); g.arc(x + lk * 0.6 - rr * 0.22, ey - rr * 0.24, rr * 0.14, 0, 7); g.fill();
+      g.fillStyle = LINE; g.strokeStyle = LINE; g.lineWidth = 6;
+      continue;
+    }
     if (s.eyes === 'dot' && rk) { g.beginPath(); g.ellipse(x + lk, ey + 2, 10.2, 13.6, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x + lk + 3, ey - 3, 2.6, 0, 7); g.fill(); g.fillStyle = LINE; }
     else if (s.eyes === 'dot') { g.beginPath(); g.arc(x + lk, ey, s.bags ? 8.5 : 7.5, 0, Math.PI * 2); g.fill(); if (s.bags) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x + lk + 2.5, ey - 3, 2.6, 0, 7); g.fill(); g.fillStyle = LINE; } }
     if (s.eyes === 'ring' && rk) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, ey, 19.5, 0, Math.PI * 2); g.fill(); g.lineWidth = 4.5; g.stroke(); g.fillStyle = LINE; g.beginPath(); g.arc(x + lk * 0.8, ey, 5.6, 0, Math.PI * 2); g.fill(); }
