@@ -203,22 +203,25 @@ const Cliff: React.FC<{ t: number }> = ({ t }) => {
   const baseY = groundY(CLIFF_X, CLIFF_Z);
   const geo = useMemo(() => rockBox(2.7, 6.2, 2.3, 1), []);
   const topGeo = useMemo(() => rockBox(1.5, 1.1, 1.9, 7), []);
-  const rockMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#77644F', roughness: 0.95, flatShading: true }), []);
+  const rockMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8A7660', roughness: 0.95, flatShading: true, emissive: '#2A1D12', emissiveIntensity: 0.35 }), []);
   const seamMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#120D09', transparent: true }), []);
-  const glowMat = useMemo(() => { const m = new THREE.MeshBasicMaterial({ color: '#FF7A26', transparent: true, opacity: 0, toneMapped: false }); m.color.multiplyScalar(2.4); return m; }, []);
-  seamMat.opacity = (1 - u) * 0.95; glowMat.opacity = 0.92 * u;
+  const glowMat = useMemo(() => { const m = new THREE.MeshBasicMaterial({ map: glowTex(), color: '#FF8A3A', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }); m.color.multiplyScalar(1.8); return m; }, []);
+  const coreMat = useMemo(() => { const m = new THREE.MeshBasicMaterial({ color: '#FFB066', transparent: true, opacity: 0, toneMapped: false }); m.color.multiplyScalar(1.7); return m; }, []);
+  const wide = [1, 5, 6, 11, 12].includes(shotNo(t)); // soft fissure glow only in wide shots; close-ups keep just the light spill
+  seamMat.opacity = (1 - u) * 0.95; glowMat.opacity = (wide ? 0.8 : 0) * u; coreMat.opacity = (wide ? 0.85 : 0) * u;
   return (
     <group>
-      <group position={[-6.2 - 0.85 * u, baseY - 0.15 * u, CLIFF_Z]} rotation={[0, 0, 0.36 * u]}>
+      <group position={[-6.2 - 0.55 * u, baseY - 0.15 * u, CLIFF_Z]} rotation={[0, 0, 0.22 * u]}>
         <mesh geometry={geo} material={rockMat} position={[1.35, 3.1, 0]} castShadow receiveShadow />
         <mesh geometry={topGeo} material={rockMat} position={[1.1, 6.55, 0.15]} rotation={[0.1, 0.4, 0.06]} castShadow />
       </group>
-      <group position={[-0.8 + 0.85 * u, baseY - 0.15 * u, CLIFF_Z]} rotation={[0, 0, -0.36 * u]}>
+      <group position={[-0.8 + 0.55 * u, baseY - 0.15 * u, CLIFF_Z]} rotation={[0, 0, -0.22 * u]}>
         <mesh geometry={geo} material={rockMat} position={[-1.35, 3.1, 0]} castShadow receiveShadow />
         <mesh geometry={topGeo} material={rockMat} position={[-1.05, 6.5, -0.1]} rotation={[-0.08, -0.3, -0.05]} castShadow />
       </group>
       {u < 0.98 && <mesh material={seamMat} position={[CLIFF_X, baseY + 3.05, CLIFF_Z + 1.17]}><planeGeometry args={[0.14, 6.1]} /></mesh>}
-      {u > 0.02 && <mesh material={glowMat} position={[CLIFF_X, baseY + 3.0, CLIFF_Z + 0.45]} scale={[0.15 + 3.6 * u, 1, 1]}><planeGeometry args={[1, 6.0]} /></mesh>}
+      {wide && u > 0.02 && <mesh material={glowMat} position={[CLIFF_X, baseY + 2.7, CLIFF_Z + 0.45]} scale={[0.4 + 3.1 * u, 5.4, 1]} renderOrder={2}><planeGeometry args={[1, 1]} /></mesh>}
+      {wide && u > 0.02 && <mesh material={coreMat} position={[CLIFF_X, baseY + 2.8, CLIFF_Z + 0.58]} scale={[0.3 + 1.7 * u, 1, 1]}><planeGeometry args={[1, 5.6]} /></mesh>}
     </group>
   );
 };
