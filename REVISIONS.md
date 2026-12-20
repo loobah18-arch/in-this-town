@@ -81,3 +81,10 @@ Fixes this round (stick-man characters kept):
 
 Stills gate in render.yml now samples 4/13/21/30/42/63/75/83/93% so one frame lands in
 each key beat (title, close-ups, stamp burst, giant close-up, boots, walk-out, ending).
+
+Measured on the finished render: 31.6 s, 17 cuts by the 0.35 scene detector
+(20 planned camera segments; three burst cuts score 0.28-0.34); loudness first
+missed at -15.2 LUFS / TP -0.6 / 96 kHz because alimiter's auto-level pegged the
+true peak at 0 dB and defeated the two-pass linear loudnorm. Fixed chain
+(alimiter level=false at 0.316, dynamic loudnorm TP=-2.0, resample 48 kHz)
+measures -14.13 LUFS, TP -1.79 dB, LRA 4.9 on the encoded file.

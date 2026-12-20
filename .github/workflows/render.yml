@@ -158,11 +158,10 @@ jobs:
           mkdir -p out
           ls -1 shards/part_*.mp4 | sort | awk '{print "file \x27"$0"\x27"}' > concat.txt
           ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i concat.txt -c copy out/silent.mp4
-          # two-pass loudness: limit peaks, measure, then linear-normalize to -14 LUFS
-          ffmpeg -hide_banner -i vw/bed.wav -af "alimiter=limit=0.63:attack=5:release=50,loudnorm=print_format=json" -f null - 2> loud1.log
-          eval $(python3 tools/loudnorm_args.py loud1.log)
+          # loudness: limit peaks (level=false: alimiter auto-level defeated the limiter and TP hit 0 dB),
+          # dynamic-normalize to -14 LUFS / TP -2.0, then 48 kHz like the refs (loudnorm upsamples to 192k)
           ffmpeg -hide_banner -loglevel error -y -i out/silent.mp4 -i vw/bed.wav \
-            -filter_complex "[1:a]alimiter=limit=0.63:attack=5:release=50,loudnorm=I=-14:TP=-1.0:LRA=11:measured_I=$MI:measured_TP=$MTP:measured_LRA=$MLRA:measured_thresh=$MTH:offset=$MOF:linear=true[aout]" \
+            -filter_complex "[1:a]alimiter=limit=0.316:attack=5:release=50:level=false,loudnorm=I=-14:TP=-2.0:LRA=11,aresample=48000[aout]" \
             -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 160k -shortest out/final.mp4
           ls -lh out/final.mp4
           ffprobe -v error -show_entries format=duration -of compact out/final.mp4
