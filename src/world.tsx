@@ -3,7 +3,7 @@
 // forest, the sea to the horizon) and the sky (clouds and the sun). Everything is a function of t.
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { V3, palette, sunDir, shotNo, cutOf, swell, groundY, TOWER_A, TOWER_B, PLAIN_Y, LENS, rnd } from './cues';
+import { V3, T, palette, sunDir, shotNo, swell, groundY, TOWER_A, TOWER_B, PLAIN_Y, LENS, rnd, prog, smooth, ballAt, Ball, Flight } from './cues';
 import { Actor } from './cast';
 import { skyMaterial, makeGrass, rng, fbm2 } from './nature';
 import { Tower, House, Fence } from './lighthouse';
@@ -184,6 +184,114 @@ const Buoy: React.FC<{ t: number; p: [number, number] }> = ({ t, p }) => {
   );
 };
 
+// ---------------------------------------------------------------- impacts that actually happen
+const rockBox = (w: number, h: number, d: number, seed: number) => {
+  const g = new THREE.BoxGeometry(w, h, d, 3, 6, 2), p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) < -h / 2 + 0.05) continue; // planted base row stays put
+    p.setX(i, p.getX(i) + (rnd(i * 3.7 + seed) - 0.5) * 0.3);
+    p.setZ(i, p.getZ(i) + (rnd(i * 5.1 + seed) - 0.5) * 0.28);
+    p.setY(i, p.getY(i) + (rnd(i * 7.9 + seed) - 0.5) * 0.2);
+  }
+  g.computeVertexNormals(); return g;
+};
+// the cliff behind-left of the ring: two slabs hinged at their outer bases. On "splits." they topple
+// outward and slide apart, opening a glowing fissure; debris falls from the seam. Before that, a dark seam line.
+const CLIFF_X = -3.5, CLIFF_Z = -81;
+const Cliff: React.FC<{ t: number }> = ({ t }) => {
+  const u = smooth(prog(t, T.split, T.split + 0.85));
+  const baseY = groundY(CLIFF_X, CLIFF_Z);
+  const geo = useMemo(() => rockBox(2.7, 6.2, 2.3, 1), []);
+  const topGeo = useMemo(() => rockBox(1.5, 1.1, 1.9, 7), []);
+  const rockMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#77644F', roughness: 0.95, flatShading: true }), []);
+  const seamMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#120D09', transparent: true }), []);
+  const glowMat = useMemo(() => { const m = new THREE.MeshBasicMaterial({ color: '#FF7A26', transparent: true, opacity: 0, toneMapped: false }); m.color.multiplyScalar(2.4); return m; }, []);
+  seamMat.opacity = (1 - u) * 0.95; glowMat.opacity = 0.92 * u;
+  return (
+    <group>
+      <group position={[-6.2 - 0.85 * u, baseY - 0.15 * u, CLIFF_Z]} rotation={[0, 0, 0.36 * u]}>
+        <mesh geometry={geo} material={rockMat} position={[1.35, 3.1, 0]} castShadow receiveShadow />
+        <mesh geometry={topGeo} material={rockMat} position={[1.1, 6.55, 0.15]} rotation={[0.1, 0.4, 0.06]} castShadow />
+      </group>
+      <group position={[-0.8 + 0.85 * u, baseY - 0.15 * u, CLIFF_Z]} rotation={[0, 0, -0.36 * u]}>
+        <mesh geometry={geo} material={rockMat} position={[-1.35, 3.1, 0]} castShadow receiveShadow />
+        <mesh geometry={topGeo} material={rockMat} position={[-1.05, 6.5, -0.1]} rotation={[-0.08, -0.3, -0.05]} castShadow />
+      </group>
+      {u < 0.98 && <mesh material={seamMat} position={[CLIFF_X, baseY + 3.05, CLIFF_Z + 1.17]}><planeGeometry args={[0.14, 6.1]} /></mesh>}
+      {u > 0.02 && <mesh material={glowMat} position={[CLIFF_X, baseY + 3.0, CLIFF_Z + 0.45]} scale={[0.15 + 3.6 * u, 1, 1]}><planeGeometry args={[1, 6.0]} /></mesh>}
+    </group>
+  );
+};
+// a jagged crack star that grows across the ground from an impact point and stays
+const CrackStar: React.FC<{ t: number; x: number; z: number; t0: number; maxR: number; arms?: number; stretch?: number; rot?: number }> = ({ t, x, z, t0, maxR, arms = 7, stretch = 1, rot = 0 }) => {
+  const g = smooth(prog(t, t0, t0 + 0.55));
+  const segs = useMemo(() => {
+    const out: { dx: number; dz: number; len: number; yaw: number }[] = [];
+    for (let i = 0; i < arms; i++) {
+      const a = (i / arms) * Math.PI * 2 + (rnd(i * 3.1 + maxR) - 0.5) * 0.8;
+      const l1 = maxR * (0.5 + rnd(i * 5.3 + maxR) * 0.55), dx = Math.cos(a), dz = Math.sin(a);
+      out.push({ dx: dx * l1 * 0.5, dz: dz * l1 * 0.5, len: l1, yaw: -a });
+      const a2 = a + (rnd(i * 7.7 + maxR) - 0.5) * 1.1, l2 = maxR * (0.3 + rnd(i * 9.2 + maxR) * 0.4);
+      out.push({ dx: dx * l1 + Math.cos(a2) * l2 * 0.5, dz: dz * l1 + Math.sin(a2) * l2 * 0.5, len: l2, yaw: -a2 });
+    }
+    return out;
+  }, [arms, maxR]);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#17100B' }), []);
+  if (g <= 0.02) return null;
+  return (
+    <group position={[x, groundY(x, z) + 0.07, z]} rotation={[0, rot, 0]} scale={[g, 1, g * stretch]}>
+      {segs.map((s, i) => <mesh key={i} material={mat} position={[s.dx, 0, s.dz]} rotation={[0, s.yaw, 0]}><boxGeometry args={[s.len, 0.03, 0.11]} /></mesh>)}
+    </group>
+  );
+};
+// dust puffs kicked up by an impact: drift out and up, swell, fade
+const DustBurst: React.FC<{ t: number; x: number; z: number; t0: number; n?: number; spread?: number; up?: number; life?: number; size?: number }> = ({ t, x, z, t0, n = 12, spread = 3, up = 2, life = 1.4, size = 2.2 }) => {
+  const sprites = useMemo(() => Array.from({ length: n }, () => {
+    const m = new THREE.SpriteMaterial({ map: glowTex(), color: '#C8A678', transparent: true, opacity: 0, depthWrite: false });
+    return new THREE.Sprite(m);
+  }), [n]);
+  const y0 = groundY(x, z) + 0.35;
+  sprites.forEach((s, i) => {
+    const age = t - t0 - rnd(i * 7.3 + x) * 0.15, m = s.material as THREE.SpriteMaterial;
+    if (age < 0 || age > life) { m.opacity = 0; s.position.set(x, y0, z); s.scale.set(0.01, 0.01, 1); return; }
+    const u = age / life, a = rnd(i * 3.3 + z) * Math.PI * 2, dist = spread * (0.25 + 0.75 * rnd(i * 5.1 + x)) * (1 - Math.exp(-3 * u));
+    s.position.set(x + Math.cos(a) * dist, y0 + up * (1 - Math.exp(-2.2 * u)) + 0.35 * Math.sin(u * Math.PI), z + Math.sin(a) * dist * 0.8);
+    const sc = size * (0.5 + 1.9 * u); s.scale.set(sc, sc, 1);
+    m.opacity = 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.12)) * (1 - u * 0.35);
+  });
+  return <group>{sprites.map((s, i) => <primitive key={i} object={s} />)}</group>;
+};
+// an expanding shock ring on the ground after an impact
+const ShockRing: React.FC<{ t: number; x: number; z: number; t0: number; maxR: number; dur: number }> = ({ t, x, z, t0, maxR, dur }) => {
+  const u = prog(t, t0, t0 + dur);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFC978', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
+  if (u <= 0 || u >= 1) return null;
+  mat.opacity = (1 - u) * 0.7;
+  return <mesh material={mat} position={[x, groundY(x, z) + 0.1, z]} rotation={[-Math.PI / 2, 0, 0]} scale={[maxR * u, maxR * u, 1]} renderOrder={3}><ringGeometry args={[0.88, 1, 48]} /></mesh>;
+};
+// loose rocks with ballistic lives: cliff debris shaken out of the seam at the split, chips blown off the
+// stone under Milo's boots at the crack
+const Debris: React.FC<{ t: number }> = ({ t }) => {
+  const rockM = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8A7A66', roughness: 0.95 }), []);
+  const cliffRocks = useMemo<Ball[]>(() => Array.from({ length: 10 }, (_, i) => ({
+    x: CLIFF_X + (rnd(i * 3.3) - 0.5) * 1.1, z: CLIFF_Z + (rnd(i * 4.7) - 0.5) * 1.5,
+    y0: groundY(CLIFF_X, CLIFF_Z) + 1 + rnd(i * 6.1) * 4.4, s: 0.25 + rnd(i * 8.3) * 0.45, ry: rnd(i * 9.9) * 3,
+    spin: 3 + rnd(i * 11.1) * 4,
+    flights: [{ t0: T.split + 0.08 + i * 0.045, vx: (i % 2 ? 1 : -1) * (0.8 + rnd(i * 5.7) * 1.6), vy: 0.4 + rnd(i * 7.3) * 1.8, vz: 1.1 + rnd(i * 9.1) * 2.0 }],
+  })), []);
+  const chips = useMemo<Ball[]>(() => Array.from({ length: 8 }, (_, i) => {
+    const a = rnd(i * 4.3) * Math.PI * 2, sp = 0.5 + rnd(i * 6.7) * 1.3;
+    return { x: Math.cos(a) * 0.4, z: -68 + Math.sin(a) * 0.35, s: 0.12 + rnd(i * 8.9) * 0.18, ry: rnd(i * 3.9) * 3, spin: 6 + rnd(i * 7.1) * 6,
+      flights: [{ t0: T.one + 0.9, vx: Math.cos(a) * sp, vy: 1.8 + rnd(i * 5.5) * 2.0, vz: Math.sin(a) * sp }] };
+  }), []);
+  return (
+    <group>
+      {t > T.split && cliffRocks.map((b, i) => { const { p, ang } = ballAt(b, t); return <mesh key={'c' + i} material={rockM} position={p} rotation={[ang, b.ry, ang * 0.6]} castShadow receiveShadow><boxGeometry args={[b.s, b.s * 0.75, b.s * 0.85]} /></mesh>; })}
+      {t > T.one && chips.map((b, i) => { const { p, ang } = ballAt(b, t); return <mesh key={'b' + i} material={rockM} position={p} rotation={[ang, b.ry, ang * 0.6]} castShadow><boxGeometry args={[b.s, b.s * 0.7, b.s * 0.85]} /></mesh>; })}
+    </group>
+  );
+};
+
 // --- the glowing circle and its cracked rocks ---
 const CircleMark: React.FC<{ t: number }> = ({ t }) => {
   const n = shotNo(t);
@@ -192,16 +300,25 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
   const ringM = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
   ringM.color.set(n >= 9 ? '#FFF4C8' : '#FFE8A0').multiplyScalar(3.4);
   const poolM = useMemo(() => new THREE.MeshBasicMaterial({ map: glowTex(), color: '#FFA63A', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
-  const rocks = useMemo(() => Array.from({ length: 16 }, (_, i) => {
+  const craterU = n >= 10 ? smooth(prog(t, T.one + 0.55, T.one + 1.15)) : 0; // the scorched stone spreads as it cracks, no pop-in
+  // ring rocks with real ballistic lives: a hop at the stamp shock, a full leap at "Rocks leap."
+  // (landing scattered), and another burst when the crater booms. They stay where they land.
+  const rocks = useMemo<Ball[]>(() => Array.from({ length: 18 }, (_, i) => {
     const a = rnd(i * 7.3) * Math.PI * 2, r = 2.6 + rnd(i * 3.1) * 4.5;
-    return { x: Math.cos(a) * r, z: -68 + Math.sin(a) * r * 0.8, s: 0.35 + rnd(i * 5.7) * 0.8, ry: rnd(i * 9.3) * 3 };
+    const ox = Math.cos(a), oz = Math.sin(a) * 0.8;
+    const flights: Flight[] = [];
+    if (i % 3 === 0) flights.push({ t0: T.stamp + 0.03, vx: ox * 0.7, vy: 2.0 + rnd(i * 4.9) * 1.6, vz: oz * 0.7 });
+    const spL = 0.8 + rnd(i * 2.9) * 2.2;
+    flights.push({ t0: T.rocks + (i % 9) * 0.05, vx: ox * spL, vy: 4.2 + rnd(i * 3.7) * 3.8, vz: oz * spL });
+    if (i % 2 === 0) { const spB = 1.5 + rnd(i * 6.3) * 2.5; flights.push({ t0: T.booms + 0.05, vx: ox * spB, vy: 5 + rnd(i * 6.1) * 3.5, vz: oz * spB }); }
+    return { x: ox * r, z: -68 + oz * r, s: 0.35 + rnd(i * 5.7) * 0.8, ry: rnd(i * 9.3) * 3, spin: (2.5 + rnd(i * 13.7) * 4) * (i % 2 ? 1 : -1), flights };
   }), []);
   const rockM = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8A7A66', roughness: 0.95 }), []);
   const craterM = useMemo(() => new THREE.MeshStandardMaterial({ color: '#241B14', roughness: 1 }), []);
   return (
     <group>
-      {n >= 10 && (
-        <mesh material={craterM} position={[0, y + 0.03, -68]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      {craterU > 0.02 && (
+        <mesh material={craterM} position={[0, y + 0.03, -68]} rotation={[-Math.PI / 2, 0, 0]} scale={[craterU, craterU, 1]} receiveShadow>
           <circleGeometry args={[2.5, 28]} />
         </mesh>
       )}
@@ -213,14 +330,11 @@ const CircleMark: React.FC<{ t: number }> = ({ t }) => {
         <torusGeometry args={[1.55, 0.055, 8, 48]} />
         <primitive object={ringM} attach="material" />
       </mesh>
-      {n >= 5 && rocks.map((r, i) => {
-        // rocks leap on the stamp (shot 6): a short arc up, a spin, then they land and stay
-        const p = n === 6 ? Math.min(1, Math.max(0, (t - cutOf(6)) / 0.55)) : 1;
-        const arc = n === 6 ? Math.sin(p * Math.PI) * (0.35 + r.s * 0.55) : 0;
-        const spin = (rnd(i * 13.7) - 0.5) * 2.4 * p * (1 - p) * 4;
+      {n >= 5 && rocks.map((b, i) => {
+        const { p, ang } = ballAt(b, t);
         return (
-          <mesh key={i} material={rockM} position={[r.x, groundY(r.x, r.z) + r.s * 0.3 + arc, r.z]} rotation={[spin, r.ry, spin * 0.6]} castShadow receiveShadow>
-            <boxGeometry args={[r.s, r.s * 0.7, r.s * 0.85]} />
+          <mesh key={i} material={rockM} position={p} rotation={[ang, b.ry, ang * 0.6]} castShadow receiveShadow>
+            <boxGeometry args={[b.s, b.s * 0.7, b.s * 0.85]} />
           </mesh>
         );
       })}
@@ -257,6 +371,10 @@ export const fxLights = (t: number): { pos: V3; col: string; i: number }[] => {
   const pulse = 0.86 + 0.14 * Math.sin(t * 3.1);
   const ls: { pos: V3; col: string; i: number }[] = [{ pos: [0, y + 0.35, -66.7], col: '#FFB04E', i: 15 * pulse }];
   if (shotNo(t) === 3) ls.push({ pos: LENS, col: '#FFCF8A', i: 6 });
+  const su = smooth(prog(t, T.split, T.split + 0.85)); // ember glow spilling from the split cliff
+  if (su > 0.01) ls.push({ pos: [CLIFF_X, groundY(CLIFF_X, CLIFF_Z) + 3.2, CLIFF_Z + 1.4], col: '#FF8A3A', i: 30 * su });
+  const bf = t > T.booms ? Math.exp(-(t - T.booms) * 5) : 0; // crater flash on the boom
+  if (bf > 0.02) ls.push({ pos: [0, y + 1.2, -68], col: '#FFD9A0', i: 34 * bf });
   return ls;
 };
 
@@ -279,6 +397,19 @@ export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, ca
       <Fence a={[24, -88]} b={[44, -95]} y={groundY} />
       <Fence a={[-38, -82]} b={[-22, -78]} y={groundY} />
       <CircleMark t={t} />
+      <Cliff t={t} />
+      <Debris t={t} />
+      <CrackStar t={t} x={2.3} z={-87.6} t0={T.stamp} maxR={3.4} />
+      <CrackStar t={t} x={0} z={-68} t0={T.one + 0.9} maxR={1.7} arms={6} />
+      <CrackStar t={t} x={CLIFF_X} z={CLIFF_Z + 0.8} t0={T.split} maxR={2.6} stretch={2.3} rot={0.3} arms={5} />
+      <DustBurst t={t} x={2.3} z={-87.6} t0={T.stamp} n={14} spread={3.4} up={2.4} life={1.5} size={2.4} />
+      <DustBurst t={t} x={CLIFF_X} z={CLIFF_Z + 1} t0={T.split} n={16} spread={3.6} up={2.8} life={1.8} size={2.6} />
+      <DustBurst t={t} x={0} z={-68} t0={T.rocks} n={12} spread={3.4} up={1.6} life={1.2} size={2.0} />
+      <DustBurst t={t} x={0} z={-68} t0={T.one + 0.9} n={10} spread={1.4} up={1.0} life={1.0} size={1.2} />
+      <DustBurst t={t} x={0} z={-68} t0={T.booms} n={18} spread={6.5} up={3.2} life={2.0} size={3.2} />
+      <ShockRing t={t} x={2.3} z={-87.6} t0={T.stamp} maxR={5} dur={0.55} />
+      <ShockRing t={t} x={0} z={-68} t0={T.one + 0.9} maxR={2.4} dur={0.45} />
+      <ShockRing t={t} x={0} z={-68} t0={T.booms} maxR={13} dur={0.9} />
       <Gulls t={t} cam={cam} list={[[-8, 22, -40, 0.3], [6, 26, -55, 1.7], [18, 19, -30, 2.9], [-20, 30, -70, 4.1], [12, 58, -90, 0.9], [22, 55, -96, 2.2]]} />
     </group>
   );

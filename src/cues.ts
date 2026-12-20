@@ -11,8 +11,8 @@ export const DURATION = Math.round((e(WD.length - 1) + 0.6) * FPS) / FPS;   // t
 
 // word anchors (index into words.json)
 export const T = {
-  glow: s(11), circle: s(12), storm: s(28), stamp: s(29), baffled: s(39), standing: s(40),
-  counts: s(45), one: s(47), booms: s(61), footstep: s(65),
+  glow: s(11), circle: s(12), storm: s(28), stamp: s(29), split: s(32), rocks: s(33), leap: s(34),
+  baffled: s(39), standing: s(40), counts: s(45), one: s(47), booms: s(61), footstep: s(65),
 };
 // first word of each shot
 const SHOT_WORDS = [0, 6, 13, 17, 23, 30, 35, 40, 44, 47, 54, 58];
@@ -54,6 +54,33 @@ export const groundY = (x: number, z: number) => {
   return y;
 };
 export const at = (x: number, z: number, dy = 0): V3 => [x, groundY(x, z) + dy, z];
+
+// ---------- ballistic rocks: analytic projectile motion, pure in t ----------
+// Each flight launches from the rock's current rest state; bounces keep 38% of vertical speed and
+// scrub horizontal velocity, so rocks tumble, land, and stay where they fell.
+export type Flight = { t0: number; vx: number; vy: number; vz: number };
+export type Ball = { x: number; z: number; y0?: number; s: number; ry: number; spin: number; flights: Flight[] };
+export const ballAt = (b: Ball, t: number): { p: V3; ang: number } => {
+  const G = 9.8;
+  let x = b.x, z = b.z, y = b.y0 ?? groundY(x, z) + b.s * 0.32, ang = 0;
+  for (const f of b.flights) {
+    if (t < f.t0) break;
+    let vx = f.vx, vy = f.vy, vz = f.vz, spin = b.spin, left = t - f.t0;
+    let px = x, py = y, pz = z;
+    for (let k = 0; k < 12 && left > 0; k++) {
+      const h = Math.max(0, py - (groundY(px, pz) + b.s * 0.32));
+      const dt = (vy + Math.sqrt(vy * vy + 2 * G * h)) / G; // time to fall back to rest height
+      if (left < dt) { px += vx * left; pz += vz * left; py = py + vy * left - 0.5 * G * left * left; ang += spin * left; left = 0; break; }
+      const vyHit = vy - G * dt;
+      px += vx * dt; pz += vz * dt; ang += spin * dt; left -= dt;
+      py = groundY(px, pz) + b.s * 0.32;
+      vy = -vyHit * 0.38; vx *= 0.55; vz *= 0.55; spin *= 0.5;
+      if (Math.abs(vy) < 1.1) { left = 0; break; } // settled
+    }
+    x = px; z = pz; y = py;
+  }
+  return { p: [x, y, z], ang };
+};
 
 // ---------- the sea and the boat ----------
 // a long gentle swell; the sea shader uses the same formula, so the dory rides the surface you see
@@ -133,10 +160,10 @@ const K = (): Key[] => {
     S(ts - 0.12, ts + 0.06, [3.6, 3.35, -76.2], [3.4, 3.45, -76.6], [2.0, 6.6, -86], [2.0, 6.8, -86], 44, 44, 10, [11.5, 11.0]),
     // S5e impact wide (camera shake comes from camAt on T.stamp)
     S(ts + 0.06, end(5), [0.85, 3.5, -60.9], [0.8, 3.6, -61.4], [0.45, 4.8, -75], [0.45, 4.9, -75], 44, 43, 10, [6.5, 8]),
-    // S6a aftermath wide: rocks leap, cliff splits ("The cliff SPLITS.")
-    S(c(6), c(6) + 0.9, [-0.55, 3.65, -60.4], [-0.75, 3.7, -61.0], [0.35, 5.0, -77], [0.35, 5.05, -77], 45, 45, 10, [7, 9]),
-    // S6b Milo bracing (close, "Rocks LEAP.")
-    S(c(6) + 0.9, end(6), [0.16, 3.98, -66.12], [0.11, 3.96, -66.3], [0, 3.89, -68], [0, 3.88, -68], 36, 35.5, 18, [1.88, 1.7]),
+    // S6a aftermath wide, held through the split and the leap so both impacts play out in frame
+    S(c(6), T.leap + 0.35, [-0.35, 3.7, -58.4], [-0.55, 3.75, -59.0], [0.1, 4.7, -79], [0.1, 4.75, -79], 52, 52, 10, [8, 10]),
+    // S6b Milo bracing (close, reaction after the leap is airborne)
+    S(T.leap + 0.35, end(6), [0.16, 3.98, -66.12], [0.11, 3.96, -66.3], [0, 3.89, -68], [0, 3.88, -68], 36, 35.5, 18, [1.88, 1.7]),
     // S7 giant leans down (medium, low angle)
     S(c(7), end(7), [2.9, 4.3, -78.3], [2.5, 4.7, -79.8], [1.9, 9.6, -88], [1.9, 10.0, -88], 46, 44, 12, [8.5, 8.2]),
     // S8 giant face close-up ("STILL THERE? little keeper?")

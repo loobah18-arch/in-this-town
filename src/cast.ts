@@ -80,13 +80,16 @@ export function castAt(t: number, _cam: V3): Actor[] {
       out.push(giant(mix(GIANT, beats(t, [[0, 'smug', { look: -0.4 }]]), { armL: 0.35, armR: 0.35 }, life(t, 1.4, 0.6))));
       break;
     }
-    case 5: { // Milo steps into the circle; the Giant's raised fist slams down on "stamps."
+    case 5: { // Milo steps into the circle; the Giant raises his foot and STAMPS it down on "stamps." (fist comes down with it)
       const step = prog(t, cutOf(5), cutOf(5) + 1.2);
       const hx = lerp(-1.8, 0, ease(step));
       const slam = smooth(clamp((t - (T.stamp - 0.12)) / 0.18));
+      const raise = smooth(prog(t, cutOf(5) + 0.35, T.stamp - 0.14));
+      const legR = lerp(lerp(-0.05, -0.85, raise), 0.06, slam); // foot up, then planted hard at the stamp
+      const dip = -18 * slam * (1 - 0.55 * smooth(prog(t, T.stamp + 0.08, T.stamp + 0.9))) - 5 * raise * (1 - slam);
       out.push(giant(mix(GIANT,
         beats(t, [[0, 'smug', { look: -0.4 }], [cutOf(5) + 0.3, 'angry', { look: -0.45 }]]),
-        { armR: lerp(2.45, 0.45, slam), bendR: lerp(16, 28, slam), armL: 0.45, lean: lerp(0.14, 0.32, slam) }, life(t, 1.4, 0.6))));
+        { armR: lerp(2.45, 0.45, slam), bendR: lerp(16, 28, slam), armL: 0.45, lean: lerp(0.14, 0.4, slam), legR, bodyY: dip }, life(t, 1.4, 0.6))));
       out.push({ id: id('hero'), pos: at(hx, -68), facing: 1, s: 0.85, spec: mix(HERO,
         beats(t, [[0, 'intent', { look: 0.2 }], [T.stamp - 0.15, 'scared', { look: -0.3, headRot: 0.15 }]]),
         step < 1 ? walk(t * 8) : (t > T.stamp - 0.15 ? { armL: 1.5, armR: 1.5, bodyY: -10, sq: -0.04 } : { armL: 0.3, armR: 0.3 }), life(t, 0.3)) });

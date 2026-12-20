@@ -88,3 +88,21 @@ missed at -15.2 LUFS / TP -0.6 / 96 kHz because alimiter's auto-level pegged the
 true peak at 0 dB and defeated the two-pass linear loudnorm. Fixed chain
 (alimiter level=false at 0.316, dynamic loudnorm TP=-2.0, resample 48 kHz)
 measures -14.13 LUFS, TP -1.79 dB, LRA 4.9 on the encoded file.
+
+## Round 4 — impacts actually happen (branch feature/giant-reel-loop)
+
+User call: Round 3 only narrated "cliff splits / rocks leap". Now the events are
+staged with analytic physics (gravity 9.8, restitution 0.38, friction, tumble,
+settle — pure functions of t in cues.ts ballAt, verified by a local trajectory test):
+- The Giant raises his foot and stamps it down on "stamps." (cast shot 5 leg swing
+  + body dip): crack star grows from the foot, dust burst, shock ring, ejecta hops.
+- The cliff (two hinged slabs back-left of the ring) splits on "splits.": slabs
+  topple outward, a glowing fissure opens with light spill, debris falls ballistically
+  from the seam and stays at the base, ground crack runs from the cliff foot.
+- Ring rocks leap on "Rocks" with real arcs (vy 4.2-8 m/s), bounce, tumble and remain
+  scattered where they land; S6 camera now holds the wide through split+leap instead
+  of cutting to a face close-up mid-event (reaction close-up after).
+- "One!" crack under Milo's boots: crack star grows, stone chips eject ballistically,
+  scorched crater spreads in instead of popping in.
+- "booms": crater flash light, big dust burst, shock ring to 13 m, second rock burst.
+Stills gate gains a 45% frame (mid-split/leap beat).

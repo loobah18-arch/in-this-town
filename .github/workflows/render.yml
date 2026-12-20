@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p out/stills
           FLAGS='{"enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
-          for PCT in 4 13 21 30 42 63 75 83 93; do
+          for PCT in 4 13 21 30 42 45 63 75 83 93; do
             F=$(( TOTAL * PCT / 100 ))
             echo "still at frame $F"
             npx remotion still src/index.ts Film "out/stills/still_${PCT}.png" \
