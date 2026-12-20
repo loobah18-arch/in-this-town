@@ -156,10 +156,10 @@ const K = (): Key[] => {
     S(ts - 0.5, ts - 0.28, [2.28, 10.9, -80.35], [2.24, 10.86, -80.55], [2, 10.74, -88], [2, 10.72, -88], 38, 38, 16, [7.7, 7.5]),
     // S5c burst: Milo's eyes
     S(ts - 0.28, ts - 0.12, [0.16, 4.02, -66.37], [0.13, 4.01, -66.44], [0, 4.0, -68], [0, 3.99, -68], 35, 35, 18, [1.63, 1.56]),
-    // S5d burst: the giant's arm comes down, low angle
-    S(ts - 0.12, ts + 0.06, [3.6, 3.35, -76.2], [3.4, 3.45, -76.6], [2.0, 6.6, -86], [2.0, 6.8, -86], 44, 44, 10, [11.5, 11.0]),
-    // S5e impact wide (camera shake comes from camAt on T.stamp)
-    S(ts + 0.06, end(5), [0.85, 3.5, -60.9], [0.8, 3.6, -61.4], [0.45, 4.8, -75], [0.45, 4.9, -75], 44, 43, 10, [6.5, 8]),
+    // S5d burst: the giant's arm comes down AND his foot stamps, low angle framed on the foot
+    S(ts - 0.12, ts - 0.04, [3.6, 3.1, -76.2], [3.4, 3.2, -76.6], [2.1, 4.6, -86.5], [2.1, 4.8, -86.5], 44, 44, 10, [11.5, 11.0]),
+    // S5e impact wide: the foot lands on-camera here (slam completes ts+0.06), crack/dust grow in frame
+    S(ts - 0.04, end(5), [0.85, 3.5, -60.9], [0.8, 3.6, -61.4], [0.45, 4.8, -75], [0.45, 4.9, -75], 44, 43, 10, [6.5, 8]),
     // S6a aftermath wide, held through the split and the leap so both impacts play out in frame
     S(c(6), T.leap + 0.35, [-0.35, 3.7, -58.4], [-0.55, 3.75, -59.0], [0.1, 4.7, -79], [0.1, 4.75, -79], 52, 52, 10, [8, 10]),
     // S6b Milo bracing (close, reaction after the leap is airborne)

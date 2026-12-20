@@ -402,10 +402,10 @@ export const World: React.FC<{ t: number; cam: V3; actors: Actor[] }> = ({ t, ca
       <CircleMark t={t} />
       <Cliff t={t} />
       <Debris t={t} />
-      <CrackStar t={t} x={2.3} z={-87.6} t0={T.stamp} maxR={3.4} />
+      <CrackStar t={t} x={2.3} z={-87.6} t0={T.stamp} maxR={5.0} />
       <CrackStar t={t} x={0} z={-68} t0={T.one + 0.9} maxR={1.7} arms={6} />
       <CrackStar t={t} x={CLIFF_X} z={CLIFF_Z + 0.8} t0={T.split} maxR={2.6} stretch={2.3} rot={0.3} arms={5} />
-      <DustBurst t={t} x={2.3} z={-87.6} t0={T.stamp} n={14} spread={3.4} up={2.4} life={1.5} size={2.4} />
+      <DustBurst t={t} x={2.3} z={-87.6} t0={T.stamp} n={16} spread={4.4} up={2.8} life={1.6} size={3.1} />
       <DustBurst t={t} x={CLIFF_X} z={CLIFF_Z + 1} t0={T.split} n={16} spread={3.6} up={2.8} life={1.8} size={2.6} />
       <DustBurst t={t} x={0} z={-68} t0={T.rocks} n={12} spread={3.4} up={1.6} life={1.2} size={2.0} />
       <DustBurst t={t} x={0} z={-68} t0={T.one + 0.9} n={10} spread={1.4} up={1.0} life={1.0} size={1.2} />
