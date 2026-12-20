@@ -20,7 +20,7 @@ Story files adapted from the Drive example: `script.txt` (new narration),
 
 ## Render (entirely in GitHub)
 
-Actions → **Render Police Story Cartoon** → Run workflow (on this branch).
+Actions → **Render Police Story Cartoon** → Run workflow (on this branch), or one command: `tools/make_film.sh` — see [AUTOMATION.md](AUTOMATION.md).
 GitHub generates the Kokoro narration and piano loop, times every word to
 the voice, draws the film in 16 parallel shards, then joins pictures +
 voice + music into the `police-story-cartoon` artifact.

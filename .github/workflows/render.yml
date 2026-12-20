@@ -2,6 +2,12 @@ name: Render Police Story Cartoon
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = stills gate + 16-shard render + stitch; stills = fast gate frames only (~10 min)"
+        type: choice
+        options: [full, stills]
+        default: full
 
 jobs:
   voice:
@@ -61,7 +67,7 @@ jobs:
         with:
           node-version: "20"
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Render check stills (gates the full render)
         env:
           TOTAL: ${{ needs.voice.outputs.total_frames }}
@@ -84,6 +90,7 @@ jobs:
 
 
   render:
+    if: inputs.mode == 'full'
     needs: [voice, stills]
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -103,7 +110,7 @@ jobs:
         with:
           node-version: "20"
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Render frame range shard (${{ matrix.shard }}/16)
         env:
           REMOTION_GL: swangle
@@ -134,6 +141,7 @@ jobs:
           if-no-files-found: error
 
   stitch:
+    if: inputs.mode == 'full'
     needs: [render, voice]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -165,7 +173,8 @@ jobs:
             -map 0:v -map "[aout]" -c:v copy -c:a aac -b:a 160k -shortest out/final.mp4
           ls -lh out/final.mp4
           ffprobe -v error -show_entries format=duration -of compact out/final.mp4
-          python3 tools/measure_video.py out/final.mp4 | tee measure.log
+          python3 tools/measure_video.py out/final.mp4 --assert-targets | tee measure.log
+          test ${PIPESTATUS[0]} -eq 0
       - name: Upload final video
         uses: actions/upload-artifact@v4
         with:
