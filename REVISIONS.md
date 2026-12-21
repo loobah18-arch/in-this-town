@@ -106,3 +106,9 @@ settle — pure functions of t in cues.ts ballAt, verified by a local trajectory
   scorched crater spreads in instead of popping in.
 - "booms": crater flash light, big dust burst, shock ring to 13 m, second rock burst.
 Stills gate gains a 45% frame (mid-split/leap beat).
+
+Measured on the Round 4 render (run 50585695394, gate passed in CI):
+31.6 s, 18 detected cuts (0.57/s), -14.16 LUFS, TP -1.68 dB, LRA 4.8.
+Extracted frames at word times confirm: foot stamp with dust/crack in the
+impact wide, cliff slabs toppled with debris mid-fall, rocks airborne at the
+leap, boot chips at the crack, dust + shock face at the boom.
