@@ -712,3 +712,15 @@ Report pass or fail for each. Fix any failure before finishing.
 - [ ] Core facts sourced, or the story is clearly framed as an imagined scenario
 - [ ] Legends flagged in the script, with invented details listed
 - [ ] Music, effects, texture plates and the voice are licensed for commercial use
+
+---
+
+## 9. Senses: seeing and hearing checks (agent limits)
+
+The agent cannot watch motion or hear timbre/emotion directly. It verifies by proxy, and must say what it could not verify (see the checklist above):
+
+- **SEE (sampled stills):** `tools/senses.py` writes a 1 fps contact sheet; for impacts, extract frames at the exact cue-word seconds (`src/words.json` / CI voice timings). Interval sampling can miss sub-second beats — always sample at word times for action claims.
+- **HEAR (measured, not heard):** loudness/true-peak gates (`tools/measure_video.py --assert-targets`), peak/clipping risk, silence gaps and a spectrogram PNG (`tools/senses.py`, CI `listen` job). A spectrogram shows energy, pitch bands and transients; it cannot judge robotic vs warm voice, acting emotion, or whether music sounds pleasant. Never claim those by proxy.
+- **WORDS:** `tools/senses.py --transcribe` (faster-whisper) transcribes the finished audio and diffs tokens against `script.txt`. Whisper mishears names/rare words; treat mismatches as leads to check, not proof of defects.
+- **VOICES / diarization: not measured.** This series uses a single Kokoro narrator by construction (`tools/make_narration.py`), including quoted character lines. Separating speakers needs pyannote/WhisperX (HuggingFace token, heavy CPU/GPU) and is not wired into the pipeline; never claim who-said-what by ear.
+- In every delivery, list the unverified items plainly (e.g. "voice timbre and motion feel not verified; owner listen advised").

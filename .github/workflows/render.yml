@@ -182,3 +182,30 @@ jobs:
           path: out/final.mp4
           retention-days: 14
           if-no-files-found: error
+
+  # Advisory ears: transcribe the finished mix, diff it against script.txt, and
+  # save a spectrogram + contact sheet the agent can inspect. continue-on-error:
+  # Whisper mishearings must not fail a good film; the hard gate is stitch's assert.
+  listen:
+    if: inputs.mode == 'full'
+    needs: [stitch]
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: police-story-cartoon
+          path: film/
+      - name: Install senses tools
+        run: |
+          pip install -q faster-whisper
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Listen to the film (transcript vs script, spectrogram, silences, clipping)
+        run: python3 tools/senses.py film/final.mp4 --transcribe --script script.txt --out listen-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: listen-report
+          path: listen-out/
+          retention-days: 14

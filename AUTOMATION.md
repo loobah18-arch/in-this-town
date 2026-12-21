@@ -38,6 +38,12 @@ gh run download <run-id> -R loobah18-arch/in-this-town -n police-story-cartoon -
 4. **stitch** — concat shards, limiter + loudnorm to −14 LUFS / TP −2.0 at
    48 kHz, then `tools/measure_video.py --assert-targets` **fails the run** if
    the film is off-spec. Artifact: `police-story-cartoon` (`final.mp4`).
+5. **listen** (advisory, never blocks) — `tools/senses.py` transcribes the mix
+   with faster-whisper and diffs it against `script.txt`, and saves a
+   spectrogram + contact sheet. Artifact: `listen-report`. This is the
+   pipeline's proxy for hearing: it catches missing/wrong words, clipping
+   risk and dead silences, but cannot judge voice timbre or acting (see
+   SKILL.md section 9). Locally: `python3 tools/senses.py <film>.mp4 --transcribe`.
 
 ## Quality gates (hard failures, not warnings)
 
